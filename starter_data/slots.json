@@ -1,0 +1,22 @@
+{
+  "dealership": "Greenfield Motors",
+  "slots": [
+    {"id": "S01", "date": "2027-01-11", "day": "Monday",    "time": "09:00", "available": true},
+    {"id": "S02", "date": "2027-01-11", "day": "Monday",    "time": "11:00", "available": false},
+    {"id": "S03", "date": "2027-01-11", "day": "Monday",    "time": "15:00", "available": true},
+    {"id": "S04", "date": "2027-01-12", "day": "Tuesday",   "time": "10:00", "available": true},
+    {"id": "S05", "date": "2027-01-12", "day": "Tuesday",   "time": "14:00", "available": false},
+    {"id": "S06", "date": "2027-01-13", "day": "Wednesday", "time": "09:00", "available": false},
+    {"id": "S07", "date": "2027-01-13", "day": "Wednesday", "time": "16:00", "available": true},
+    {"id": "S08", "date": "2027-01-14", "day": "Thursday",  "time": "13:00", "available": true},
+    {"id": "S09", "date": "2027-01-14", "day": "Thursday",  "time": "15:30", "available": true},
+    {"id": "S10", "date": "2027-01-15", "day": "Friday",    "time": "08:30", "available": true},
+    {"id": "S11", "date": "2027-01-15", "day": "Friday",    "time": "12:00", "available": false},
+    {"id": "S12", "date": "2027-01-16", "day": "Saturday",  "time": "09:30", "available": true},
+    {"id": "S13", "date": "2027-01-16", "day": "Saturday",  "time": "12:30", "available": true}
+  ],
+  "rules": [
+    "A General service (3 hours) cannot be booked in a slot that would end after closing time.",
+    "Saturday slots close at 2:00 PM."
+  ]
+}

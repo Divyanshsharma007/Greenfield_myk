@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Greenfield Motors – Service Booking Assistant</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="chat-app">
+    <header class="chat-header">
+      <div>
+        <h1>Greenfield Motors</h1>
+        <p class="subtitle">Service Booking Assistant</p>
+      </div>
+      <button id="new-chat" class="secondary" type="button" title="Start a new conversation">New chat</button>
+    </header>
+
+    <section id="messages" class="messages" aria-live="polite"></section>
+
+    <div id="typing" class="typing" hidden>
+      <span></span><span></span><span></span>
+      <span class="typing-label">Assistant is typing…</span>
+    </div>
+
+    <form id="chat-form" class="chat-form" autocomplete="off">
+      <input id="message-input" type="text" maxlength="1000"
+             placeholder="Ask about services, prices, or book an appointment…" aria-label="Message" required>
+      <button id="send-button" type="submit">Send</button>
+    </form>
+  </main>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
