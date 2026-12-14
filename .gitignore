@@ -31,3 +31,10 @@ data/
 .idea/
 .DS_Store
 Thumbs.db
+
+# archives (e.g. a zipped copy of the project)
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz

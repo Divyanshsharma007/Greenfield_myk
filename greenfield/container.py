@@ -13,6 +13,7 @@ Settings, which implementations are used:
       -> LLM client      Gemini chat model with the tools bound (.bind_tools)
       -> graph           LangGraph agent (prompt | model, prebuilt ToolNode)
       -> guardrails      input moderation (rules + Gemini classifier), PII and grounding checks
+      -> calendar sync   optional: confirmed bookings -> calendar MCP server
       -> ChatService     everything above, ready for the API
 
 Changing a technology (another vector DB, another LLM) means changing this
@@ -31,6 +32,7 @@ from greenfield.agent.graph import build_agent_graph
 from greenfield.agent.llm import LLMClient, gemini_model_factory
 from greenfield.agent.session import SessionStore
 from greenfield.agent.tools import build_tools
+from greenfield.integrations import CalendarSync
 from greenfield.guardrails import GroundingGuard, InputGuard, LLMModerator, PiiGuard, gemini_moderation_model
 from greenfield import booking
 from greenfield.booking import storage
@@ -129,6 +131,15 @@ def build_output_guards(settings: Settings) -> list:
             GroundingGuard(schedule_range=booking.schedule_date_range)]
 
 
+def build_calendar_sync(settings: Settings) -> CalendarSync | None:
+    """The MCP calendar client, or None when CALENDAR_MCP_COMMAND is not set."""
+    if not settings.calendar_mcp_command:
+        return None
+    return CalendarSync.from_command_line(settings.calendar_mcp_command, calendar_id=settings.calendar_id,
+                                          time_zone=settings.calendar_timezone,
+                                          tool=settings.calendar_mcp_tool)
+
+
 def build_chat_service(settings: Settings | None = None) -> ChatService:
     """Wire the whole application together from the settings."""
     settings = settings or load_settings()
@@ -147,6 +158,7 @@ def build_chat_service(settings: Settings | None = None) -> ChatService:
     llm = LLMClient(gemini_model_factory(settings, tools))
     graph = build_agent_graph(llm, tools)
 
+    calendar = build_calendar_sync(settings)
     return ChatService(
         graph=graph,
         sessions=SessionStore(),
@@ -159,4 +171,5 @@ def build_chat_service(settings: Settings | None = None) -> ChatService:
         warm_up=index.get if index is not None else None,
         input_guard=build_input_guard(settings),
         output_guards=build_output_guards(settings),
+        on_booking=calendar.notify if calendar is not None else None,
     )

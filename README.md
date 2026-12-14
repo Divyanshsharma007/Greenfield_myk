@@ -15,6 +15,7 @@ A chatbot for the service department of a fictional car dealership, **Greenfield
 - **Conversation handling:** remembers context ("What about Friday?"), handles corrections ("Actually, make it 3:30 PM") without losing other details, and declines off-topic requests.
 - **Safety:** prompt injection can't skip confirmation, change prices or book taken slots, because the server enforces the rules, not just the prompt.
 - **Guardrails (section 15):** every message is screened by rules plus a separate Gemini moderation classifier; every reply is checked for other customers' personal details and for numbers not found in the retrieved knowledge base; Gemini's safety filters are set explicitly.
+- **Calendar sync over MCP (optional, section 14):** each confirmed booking is added to your Google Calendar through an MCP server.
 - **Evaluation (section 16):** a 54-question labelled set measures retrieval@k, precision@k, MRR, confidence (AUROC) and answer faithfulness (LLM judge); each answer reports a confidence level.
 - **Resilience:** if the embedding API fails (quota, network), retrieval falls back to keyword search; if Gemini is overloaded, one retry; without an API key the app still starts.
 - **Web UI (HTML, CSS, vanilla JavaScript):** day/night mode (remembered, follows the system setting by default); conversation history in a side panel (a drawer on phones), saved only in the browser's `localStorage` with per-conversation delete and "Clear all"; quick replies; a booking summary card with "Yes, confirm" / "Change something" buttons; a "Booking confirmed" card; an "Instant answer" badge for FAQ-cache replies; retry on errors.
@@ -34,7 +35,8 @@ A chatbot for the service department of a fictional car dealership, **Greenfield
 | Storage | JSON files, `filelock` for cross-process locking |
 | Guardrails | Rule-based + Gemini (`with_structured_output`) input moderation, PII and grounding output checks, Gemini `safety_settings` |
 | Evaluation | Labelled question set, retrieval/confidence metrics, Gemini judge for faithfulness (`with_structured_output`, `InMemoryRateLimiter`, `CacheBackedEmbeddings`) |
-| Tests | pytest (**209 automated tests**, no API key needed) + `tests/conversations.md` (32 conversations) |
+| Calendar sync | MCP Python SDK client (`mcp`, stdio) → Google Calendar MCP server (`@cocal/google-calendar-mcp`) |
+| Tests | pytest (**222 automated tests**, no API key needed) + `tests/conversations.md` (32 conversations) |
 
 ### LangChain / LangGraph building blocks
 
@@ -109,6 +111,8 @@ greenfield-motors/
 │   │   ├── pii.py                Removes other customers' names, phones and emails from replies
 │   │   ├── grounding.py          Live check: numbers in a KB answer must appear in the retrieved text
 │   │   └── results.py            ModerationResult, OutputCheck
+│   ├── integrations/
+│   │   └── calendar_mcp.py       MCP client: confirmed booking → calendar event (background, never blocks)
 │   ├── evaluation/               `python -m greenfield.evaluation`
 │   │   ├── metrics.py            hit@k, recall@k, precision@k, MRR, AUROC, thresholds
 │   │   ├── retrieval_eval.py     Runs retrievers over the labelled set
@@ -138,6 +142,8 @@ greenfield-motors/
 │   ├── test_agent.py             LangGraph agent + guards + API with a scripted fake model
 │   ├── test_evaluation.py        Metrics, confidence, eval set, judge, offline end-to-end floors
 │   ├── test_guardrails.py        Moderation, PII redaction, grounding, wiring
+│   ├── test_calendar_mcp.py      Calendar event, real MCP stdio round-trip, booking hook
+│   ├── fake_calendar_mcp.py      Small MCP server standing in for Google Calendar in tests
 │   └── conversations.md          32 documented conversation tests
 ├── .env.example
 ├── requirements.txt
@@ -346,6 +352,23 @@ Open <http://localhost:8000>. Health check: <http://localhost:8000/api/health> s
 
 On the first start the knowledge base is embedded once (one batch request) and the FAISS index is saved to `data/vector_index/`; later starts load it from disk. The log shows `Built FAISS index …` or `Loaded FAISS index …`. To reset everything, stop the server and delete `data/`.
 
+### Optional: add bookings to your calendar (MCP)
+
+After a booking is saved, the app can add it to your Google Calendar through the **Model Context Protocol**. The app is an MCP client (`greenfield/integrations/calendar_mcp.py`): it starts the Google Calendar MCP server [`@cocal/google-calendar-mcp`](https://github.com/nspady/google-calendar-mcp) over stdio and calls its `create-event` tool.
+
+Setup (needs Node.js):
+1. In Google Cloud Console, enable the Google Calendar API and create an OAuth client of type **Desktop app**; download its JSON file.
+2. Authorise once: set `GOOGLE_OAUTH_CREDENTIALS` to that file's path and run `npx @cocal/google-calendar-mcp auth` (a browser window opens).
+3. In `.env`: `CALENDAR_MCP_COMMAND=npx @cocal/google-calendar-mcp` and `GOOGLE_OAUTH_CREDENTIALS=<path>`. Optional: `CALENDAR_ID` (default `primary`), `CALENDAR_TIMEZONE` (default `Asia/Kolkata`), `CALENDAR_MCP_TOOL` (default `create-event`).
+
+`/api/health` then shows `"calendar_sync": "on"`. The event is titled `Service: <services> (<reference>)`, runs from the slot's start for the services' total duration, and lists the reference, customer name, vehicle, services and estimated price. **The phone number is not sent.**
+
+How it behaves:
+- It runs in a background thread **after** the booking is saved, so the customer's reply is never delayed, and a calendar failure (no network, expired token) only logs a warning. `bookings.json` stays the source of truth.
+- The event id is derived from the booking reference, so the same booking can't create two events.
+- The server process gets only a minimal environment plus `GOOGLE_OAUTH_CREDENTIALS` / `GOOGLE_CALENDAR_MCP_TOKEN_PATH`; `GEMINI_API_KEY` is never passed on.
+- Any MCP server with a compatible `create-event` tool can be used instead.
+
 ## 15. Guardrails
 
 Three layers, all in `greenfield/guardrails/` and wired in `container.py`:
@@ -412,7 +435,7 @@ What the numbers say: ranking is strong (the right section is always in the top 
 python -m pytest -v
 ```
 
-209 tests, **no API key or network needed**, never touching `data/`:
+222 tests, **no API key or network needed**, never touching `data/`:
 - `test_knowledge.py`: KB parsing, prices/durations/hours from the KB, keyword retrieval, fallback sentence.
 - `test_booking.py`: slot filtering, closing-time rule, past dates, validation, drafts, persistence, double booking, crash repair.
 - `test_rag.py`: LangChain splitters, MMR behaviour, LangChain FAISS cosine search and save/load, index rebuilt only when the KB changes, retrievers, `.with_fallbacks` (also through the production container), production wiring (offline embeddings stand in for Gemini).
@@ -420,6 +443,7 @@ python -m pytest -v
 - `test_agent.py`: the real LangGraph graph (`ToolNode`, `tools_condition`), tools and guards around a scripted fake Gemini (a `RunnableLambda`): booking flow, slot selection, confirmation guards, prompt injection, `.with_retry`, quota errors, in-order tool execution, HTTP API.
 - `test_evaluation.py`: metric maths, confidence bands, eval-set validity, numeric grounding, key facts, the judge with a fake model, offline end-to-end quality floors (hit@3, MRR, abstention, AUROC).
 - `test_guardrails.py`: rule moderation (blocks and look-alike benign messages), the LLM moderator with a fake model and its fail-open, blocked input never reaching the agent, PII redaction (also in history), grounding replacing invented prices, a replaced answer never cached, container wiring, safety settings.
+- `test_calendar_mcp.py`: event times and contents (no phone number), stable event ids, no API key passed to the server, a **real MCP stdio round-trip** with `tests/fake_calendar_mcp.py`, tool errors and a missing server reported without raising, the hook firing once per booking and never breaking it, settings wiring.
 
 Mutation checks: disabling the cache's key-term check or first-message rule, removing `max_concurrency=1`, the 5xx retry, the `ToolNode` error handler or the container's `.with_fallbacks` each make tests fail. The same for the guardrails: disabling the input block, the history redaction, the no-cache-after-replacement rule or the grounding summary skip.
 

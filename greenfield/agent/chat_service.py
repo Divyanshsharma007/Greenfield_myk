@@ -50,6 +50,7 @@ class ChatService:
         warm_up: Callable[[], None] | None = None,
         input_guard: InputGuard | None = None,
         output_guards: Sequence = (),
+        on_booking: Callable[[dict], Any] | None = None,
     ):
         self.graph = graph                    # the compiled LangGraph agent
         self.sessions = sessions
@@ -60,6 +61,7 @@ class ChatService:
         self._warm_up = warm_up               # e.g. build/load the FAISS index at start-up
         self.input_guard = input_guard        # None = no input moderation
         self.output_guards = list(output_guards)   # each: .name, .check(reply, session, ctx) -> OutputCheck
+        self.on_booking = on_booking          # e.g. CalendarSync.notify; called after a booking is saved
 
     # --- lifecycle -------------------------------------------------------------
 
@@ -82,6 +84,7 @@ class ChatService:
                 "input": self.input_guard.mode if self.input_guard else "off",
                 "output": [g.name for g in self.output_guards] + ["invented-references"],
             },
+            "calendar_sync": "on" if self.on_booking is not None else "off",
         }
 
     # --- one message -------------------------------------------------------------
@@ -141,6 +144,13 @@ class ChatService:
             reply = fallback_reply(ctx)
             session.history += [user_message, AIMessage(content=reply)]
             cache_vector = None   # never cache a fallback
+
+        # --- 2b. after a booking: tell other systems (e.g. the calendar over MCP) ----
+        if ctx.booking_result and self.on_booking is not None:
+            try:
+                self.on_booking(ctx.booking_result["booking"])
+            except Exception as err:   # the booking is saved; a side effect must never break the reply
+                log.warning("on_booking hook failed (%s: %s)", type(err).__name__, err)
 
         # --- 3. output guardrails ---------------------------------------------------
         checked = remove_invented_references(reply, ctx)

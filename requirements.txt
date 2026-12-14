@@ -16,6 +16,9 @@ google-genai==3.9.0
 faiss-cpu==1.16.1
 numpy==2.4.6
 
+# MCP client: adds confirmed bookings to a calendar through an MCP server (optional, off by default)
+mcp==2.3.0
+
 # testing
 pytest==9.2.0
 httpx==0.29.0

@@ -95,6 +95,12 @@ class Settings:
     moderation_model: str = ""          # "" = use chat_model for the classifier
     output_guardrails: bool = True      # PII removal + live grounding check of numbers
 
+    # --- Calendar sync over MCP (greenfield/integrations/calendar_mcp.py) ----
+    calendar_mcp_command: str = ""      # e.g. "npx @cocal/google-calendar-mcp"; "" = off
+    calendar_mcp_tool: str = "create-event"
+    calendar_id: str = "primary"
+    calendar_timezone: str = "Asia/Kolkata"
+
     @property
     def gemini_configured(self) -> bool:
         """True if an API key is present (the key itself is never exposed)."""
@@ -124,4 +130,8 @@ def load_settings() -> Settings:
         moderation_mode=_env_str("MODERATION_MODE", defaults.moderation_mode).lower(),
         moderation_model=os.getenv("MODERATION_MODEL", "").strip(),
         output_guardrails=_env_bool("OUTPUT_GUARDRAILS", defaults.output_guardrails),
+        calendar_mcp_command=os.getenv("CALENDAR_MCP_COMMAND", "").strip(),
+        calendar_mcp_tool=_env_str("CALENDAR_MCP_TOOL", defaults.calendar_mcp_tool),
+        calendar_id=_env_str("CALENDAR_ID", defaults.calendar_id),
+        calendar_timezone=_env_str("CALENDAR_TIMEZONE", defaults.calendar_timezone),
     )
