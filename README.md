@@ -15,7 +15,7 @@ A chatbot for the service department of a fictional car dealership, **Greenfield
 - **Conversation handling:** remembers context ("What about Friday?"), handles corrections ("Actually, make it 3:30 PM") without losing other details, and declines off-topic requests.
 - **Safety:** prompt injection can't skip confirmation, change prices or book taken slots, because the server enforces the rules, not just the prompt.
 - **Resilience:** if the embedding API fails (quota, network), retrieval falls back to keyword search; if Gemini is overloaded, one retry; without an API key the app still starts.
-- **Simple web UI:** HTML, CSS and vanilla JavaScript, with a summary card, a "Booking confirmed" card and a "⚡ Instant answer from FAQ cache" note.
+- **Web UI (HTML, CSS, vanilla JavaScript):** day/night mode (remembered, follows the system setting by default); conversation history in a side panel (a drawer on phones), saved only in the browser's `localStorage` with per-conversation delete and "Clear all"; quick replies; a booking summary card with "Yes, confirm" / "Change something" buttons; a "Booking confirmed" card; an "Instant answer" badge for FAQ-cache replies; retry on errors.
 
 ## 2. Technology stack
 

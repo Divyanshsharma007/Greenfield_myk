@@ -41,6 +41,7 @@ from greenfield.rag import (
     build_embeddings,
     embedding_model_id,
 )
+from greenfield.rag.confidence import ConfidenceBands
 from greenfield.rag.embeddings import EmbeddingsUnavailable
 
 log = logging.getLogger("greenfield")
@@ -55,6 +56,14 @@ log = logging.getLogger("greenfield")
 # Offline hashing vectors only measure shared content words: unrelated questions
 # score 0.0, related ones 0.1 and up.
 DEFAULT_MIN_RELEVANCE = {"gemini": 0.60, "hashing": 0.10}
+
+# Retrieval confidence bands (rag/confidence.py), calibrated with
+# `python -m greenfield.evaluation` on evaluation/rag_eval_set.json
+# (gemini-embedding-001, 768 dims, 54 questions): every question scoring >= 0.70
+# had the right section ranked first; 0.66-0.70 held only answerable questions;
+# all 10 unanswerable questions above the 0.60 floor scored below 0.66.
+# Only for Gemini: hashing scores are on a different scale.
+CONFIDENCE_BANDS = {"gemini": ConfidenceBands(high=0.70, medium=0.66)}
 
 
 def build_retriever(settings: Settings, embeddings) -> tuple[Runnable, KnowledgeIndex | None, str]:
@@ -113,7 +122,9 @@ def build_chat_service(settings: Settings | None = None) -> ChatService:
         embeddings = None
 
     retriever, index, retrieval_name = build_retriever(settings, embeddings)
-    tools = build_tools(retriever)
+    # Confidence levels only make sense for the embedding model they were calibrated on.
+    bands = CONFIDENCE_BANDS.get(settings.embedding_provider) if embeddings is not None else None
+    tools = build_tools(retriever, confidence_bands=bands)
     llm = LLMClient(gemini_model_factory(settings, tools))
     graph = build_agent_graph(llm, tools)
 

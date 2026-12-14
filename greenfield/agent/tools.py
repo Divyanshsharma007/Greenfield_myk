@@ -37,6 +37,7 @@ from greenfield import booking
 from greenfield.agent import guards
 from greenfield.agent.session import BookingState, Session, TurnContext, draft_status, present_summary, refresh_state
 from greenfield.knowledge import fallback_message, section_title
+from greenfield.rag.confidence import ConfidenceBands, retrieval_confidence
 
 log = logging.getLogger("greenfield")
 
@@ -107,12 +108,22 @@ class BookingArgs(ToolArgs):
 # Tool 1: knowledge base (the retrieval step of RAG)
 # ===========================================================================
 
-def knowledge_result(documents: list[Document]) -> dict:
+# Added to the instruction when retrieval confidence is low (see rag/confidence.py):
+# in evaluation, every unanswerable question that got past the relevance floor
+# landed in the "low" band.
+LOW_CONFIDENCE_WARNING = (
+    "Retrieval confidence is LOW: these sections may well not answer the question. "
+    "Use them only if one of them states the answer explicitly. "
+)
+
+
+def knowledge_result(documents: list[Document], confidence: dict | None = None) -> dict:
     """Turn retrieved Documents into the tool result the model reads.
 
     The result says explicitly when nothing relevant was found, and always
     repeats the "only these facts" rule, so the model is pushed towards the
-    fallback answer instead of guessing.
+    fallback answer instead of guessing. `confidence` ({"level", "score"} from
+    rag.confidence) is passed on to the model, with an extra warning when low.
     """
     if not documents:
         return {
@@ -127,15 +138,20 @@ def knowledge_result(documents: list[Document]) -> dict:
         "sections": [{"title": section_title(d), "content": d.page_content,
                       "relevance": d.metadata.get("relevance")} for d in documents],
         "instruction": (
-            "Answer ONLY with facts written in these sections. If they do not "
+            (LOW_CONFIDENCE_WARNING if confidence and confidence["level"] == "low" else "")
+            + "Answer ONLY with facts written in these sections. If they do not "
             f"explicitly answer the question, reply with: {fallback_message()}"
         ),
+        **({"confidence": confidence} if confidence else {}),
     }
 
 
-def search_knowledge_base(retriever: Runnable, session: Session, params: SearchArgs, ctx: TurnContext) -> dict:
+def search_knowledge_base(retriever: Runnable, bands: ConfidenceBands | None,
+                          session: Session, params: SearchArgs, ctx: TurnContext) -> dict:
     """Find the KB passages relevant to the question (retriever.invoke -> Documents)."""
-    return knowledge_result(retriever.invoke(params.query))
+    documents = retriever.invoke(params.query)
+    confidence = retrieval_confidence(documents, bands) if bands else None
+    return knowledge_result(documents, confidence)
 
 
 # ===========================================================================
@@ -267,8 +283,12 @@ def tool_error_message(error: Exception) -> str:
     return json.dumps({"ok": False, "error": "Internal error while running the tool."})
 
 
-def build_tools(retriever: Runnable) -> list[BaseTool]:
-    """The four tools of the booking assistant, in the order Gemini sees them."""
+def build_tools(retriever: Runnable, confidence_bands: ConfidenceBands | None = None) -> list[BaseTool]:
+    """The four tools of the booking assistant, in the order Gemini sees them.
+
+    confidence_bands: calibrated score cut-offs for the embedding model in use;
+    None = don't report retrieval confidence (e.g. keyword-only mode).
+    """
     return [
         make_tool("search_knowledge_base",
                   "Look up Greenfield Motors policies, opening hours, services, prices, durations, loaner "
@@ -276,7 +296,8 @@ def build_tools(retriever: Runnable) -> list[BaseTool]:
                   "before answering ANY factual question about the dealership.",
                   SearchArgs,
                   # The retriever is injected here; the tool doesn't know which kind it is.
-                  lambda session, params, ctx: search_knowledge_base(retriever, session, params, ctx)),
+                  lambda session, params, ctx: search_knowledge_base(retriever, confidence_bands,
+                                                                     session, params, ctx)),
         make_tool("check_availability",
                   "Find currently available appointment slots. Call this for any question about free "
                   "slots, earliest slot, or a specific day/time. All filters are optional.",

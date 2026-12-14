@@ -3,33 +3,113 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14532d">
   <title>Greenfield Motors – Service Booking Assistant</title>
-  <link rel="stylesheet" href="/static/style.css">
+  <!-- Inline SVG favicon: no extra file needed -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314532d'/%3E%3Ctext x='16' y='22' font-family='Arial' font-weight='700' font-size='15' fill='white' text-anchor='middle'%3EGM%3C/text%3E%3C/svg%3E">
+  <!-- Apply the saved day/night theme BEFORE the page is drawn (no white flash in night mode). -->
+  <script>
+    (function () {
+      var saved = localStorage.getItem("gm_theme");
+      var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    })();
+  </script>
+  <!-- ?v=4: bump when style.css / script.js change, so browsers don't reuse an old cached copy -->
+  <link rel="stylesheet" href="/static/style.css?v=4">
 </head>
 <body>
-  <main class="chat-app">
-    <header class="chat-header">
-      <div>
-        <h1>Greenfield Motors</h1>
-        <p class="subtitle">Service Booking Assistant</p>
-      </div>
-      <button id="new-chat" class="secondary" type="button" title="Start a new conversation">New chat</button>
-    </header>
-
-    <section id="messages" class="messages" aria-live="polite"></section>
-
-    <div id="typing" class="typing" hidden>
-      <span></span><span></span><span></span>
-      <span class="typing-label">Assistant is typing…</span>
+  <!-- ===== Top brand bar ===== -->
+  <header class="site-bar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">GM</span>
+      <span class="brand-text">
+        <strong>Greenfield Motors</strong>
+        <span>Service Department</span>
+      </span>
     </div>
+    <span class="site-bar-tag">Online service booking</span>
+  </header>
 
-    <form id="chat-form" class="chat-form" autocomplete="off">
-      <input id="message-input" type="text" maxlength="1000"
-             placeholder="Ask about services, prices, or book an appointment…" aria-label="Message" required>
-      <button id="send-button" type="submit">Send</button>
-    </form>
-  </main>
+  <div class="layout">
+    <!-- ===== Conversation history (side panel; a slide-in drawer on small screens) ===== -->
+    <aside id="history-panel" class="side-panel" aria-label="Conversation history">
+      <div class="side-head">
+        <h2>Conversations</h2>
+        <button id="close-history" class="icon-button only-mobile" type="button" aria-label="Close history" title="Close">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
 
-  <script src="/static/script.js"></script>
+      <button id="new-chat-side" class="new-chat-button" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        New conversation
+      </button>
+
+      <p class="history-label">Recent</p>
+      <ul id="history-list" class="history-list"></ul>
+      <p id="history-empty" class="history-empty">Your conversations will appear here.</p>
+
+      <div class="side-foot">
+        <p class="side-privacy">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" /></svg>
+          History is saved only in this browser.
+        </p>
+        <button id="clear-history" class="link-button" type="button">Clear all</button>
+      </div>
+    </aside>
+    <div id="backdrop" class="backdrop" hidden></div>
+
+    <!-- ===== Chat window ===== -->
+    <main class="chat-app">
+      <header class="chat-header">
+        <div class="agent">
+          <button id="open-history" class="icon-button on-dark only-mobile" type="button" aria-label="Show conversation history" title="Conversations">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+          </button>
+          <span class="avatar avatar-lg" aria-hidden="true">GM</span>
+          <div>
+            <h1>Service Assistant</h1>
+            <p class="status"><span class="status-dot" aria-hidden="true"></span>Online · usually replies in seconds</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="theme-toggle" class="icon-button on-dark" type="button" aria-label="Switch to night mode" title="Night mode">
+            <!-- moon (shown in day mode) -->
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" /></svg>
+            <!-- sun (shown in night mode) -->
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></svg>
+          </button>
+          <button id="new-chat" class="header-button" type="button" title="Start a new conversation">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            <span>New chat</span>
+          </button>
+        </div>
+      </header>
+
+      <section id="messages" class="messages" aria-live="polite" aria-label="Conversation"></section>
+
+      <div id="typing" class="typing" hidden>
+        <span class="avatar" aria-hidden="true">GM</span>
+        <div class="typing-bubble" aria-label="Assistant is typing">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <form id="chat-form" class="chat-form" autocomplete="off">
+        <div class="composer">
+          <textarea id="message-input" rows="1" maxlength="1000"
+                    placeholder="Ask about services, prices, or book an appointment…"
+                    aria-label="Message" required></textarea>
+          <button id="send-button" class="send-button" type="submit" aria-label="Send message" title="Send">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+          </button>
+        </div>
+        <p class="disclaimer">AI assistant · Answers come from Greenfield Motors service information. Nothing is booked until you confirm.</p>
+      </form>
+    </main>
+  </div>
+
+  <script src="/static/script.js?v=4"></script>
 </body>
 </html>

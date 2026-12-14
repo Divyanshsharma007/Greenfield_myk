@@ -14,8 +14,10 @@ retriever is a LangChain Runnable, they can be combined with Runnable tools:
                        retriever answers instead. An empty result is not an error,
                        so "the KB doesn't cover this" is never overruled.
 
-Every returned Document has metadata["section"] (the KB heading) and
-metadata["relevance"] (cosine similarity, or the keyword score).
+Every returned Document has metadata["section"] (the KB heading),
+metadata["relevance"] (cosine similarity, or the keyword score) and
+metadata["retriever"] ("vector" or "keyword"), so later steps know which
+scale the relevance is on (only cosine scores map to a confidence level).
 
 A retriever only finds evidence. Deciding what the model is told to do with
 it (answer or fall back to "I don't know") is the search tool's job.
@@ -91,7 +93,7 @@ class VectorRetriever(BaseRetriever):
             raise
         return [
             Document(page_content=chunk_body(doc),
-                     metadata={**doc.metadata, "relevance": round(float(score), 4)})
+                     metadata={**doc.metadata, "relevance": round(float(score), 4), "retriever": "vector"})
             for doc, score in picks
         ]
 
@@ -163,6 +165,6 @@ class KeywordRetriever(BaseRetriever):
         relevant = sorted([(sc, s) for sc, s in scored if sc > 0], key=lambda pair: pair[0], reverse=True)
         return [
             Document(page_content=s.page_content,
-                     metadata={SECTION_KEY: section_title(s), "relevance": float(score)})
+                     metadata={SECTION_KEY: section_title(s), "relevance": float(score), "retriever": "keyword"})
             for score, s in relevant[:self.max_sections]
         ]

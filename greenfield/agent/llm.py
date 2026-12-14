@@ -16,6 +16,7 @@ from typing import Callable, Sequence
 from google.genai import errors as google_errors     # Google's own error classes
 # LangChain's provider-neutral error types.
 from langchain_core.exceptions import ModelError, ModelNotFoundError, ModelRateLimitError
+from langchain_core.rate_limiters import BaseRateLimiter
 from langchain_core.runnables import Runnable
 from langchain_core.tools import BaseTool
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
@@ -35,11 +36,14 @@ SERVER_ERROR_RETRY_SECONDS = 2   # one retry when Gemini is overloaded (5xx), ne
 MODEL_ERRORS = (ModelError, ChatGoogleGenerativeAIError, google_errors.APIError, RuntimeError, OSError)
 
 
-def gemini_model_factory(settings: Settings, tools: Sequence[BaseTool]) -> Callable[[], Runnable]:
+def gemini_model_factory(settings: Settings, tools: Sequence[BaseTool],
+                         rate_limiter: BaseRateLimiter | None = None) -> Callable[[], Runnable]:
     """Return a function that creates the tool-bound Gemini chat model.
 
     A factory (instead of a model) so the model is created lazily, on the first
     chat message: the server starts, and tests run, without an API key.
+    rate_limiter: optional LangChain rate limiter (used by the evaluation, which
+    sends many requests in a row and must stay under the free-tier limit).
     """
     def create() -> Runnable:
         if not settings.gemini_api_key:
@@ -53,6 +57,7 @@ def gemini_model_factory(settings: Settings, tools: Sequence[BaseTool]) -> Calla
             # One attempt only: the client would otherwise retry up to 6 times, including
             # on 429 (quota). LLMClient adds LangChain's .with_retry for 5xx only.
             max_retries=1,
+            rate_limiter=rate_limiter,
         )
         # bind_tools converts the LangChain tools to Gemini function declarations
         # and attaches them to every request, so Gemini can answer with tool calls.

@@ -1,0 +1,69 @@
+{
+  "description": "Labelled questions for evaluating the Greenfield Motors RAG module. 'relevant' lists the knowledge-base sections that contain the answer (empty = the KB does not answer it, the bot must use the fallback). 'key_facts' are facts the answer must contain; '|' separates accepted spellings.",
+  "version": 1,
+  "questions": [
+    {"id": "hours-1", "question": "What time do you open on Saturday?", "relevant": ["Hours"], "key_facts": ["9:00|9 am|9am", "2:00|2 pm|2pm"], "kind": "direct"},
+    {"id": "hours-2", "question": "Are you open on Sunday?", "relevant": ["Hours"], "key_facts": ["closed"], "kind": "direct"},
+    {"id": "hours-3", "question": "What are your weekday hours?", "relevant": ["Hours"], "key_facts": ["8:00|8 am|8am", "6:00|6 pm|6pm"], "kind": "direct"},
+    {"id": "hours-4", "question": "When do you close on Friday?", "relevant": ["Hours"], "key_facts": ["6:00|6 pm|6pm"], "kind": "direct"},
+    {"id": "hours-5", "question": "Can I bring my car in on a Sunday morning?", "relevant": ["Hours"], "key_facts": ["closed"], "kind": "paraphrase"},
+    {"id": "hours-6", "question": "What are your opening hours?", "relevant": ["Hours"], "key_facts": ["8:00|8 am|8am", "9:00|9 am|9am"], "kind": "direct"},
+
+    {"id": "price-1", "question": "How much does an oil change cost?", "relevant": ["Services & Pricing"], "key_facts": ["2,500|2500"], "kind": "direct"},
+    {"id": "price-2", "question": "What is the price of a tyre rotation?", "relevant": ["Services & Pricing"], "key_facts": ["1,200|1200"], "kind": "direct"},
+    {"id": "price-3", "question": "How long does a general service take?", "relevant": ["Services & Pricing"], "key_facts": ["3 hours|three hours"], "kind": "direct"},
+    {"id": "price-4", "question": "How much is a brake inspection?", "relevant": ["Services & Pricing"], "key_facts": ["800"], "kind": "direct"},
+    {"id": "price-5", "question": "What does a full car wash cost?", "relevant": ["Services & Pricing"], "key_facts": ["600"], "kind": "direct"},
+    {"id": "price-6", "question": "How long does the AC check and refill take?", "relevant": ["Services & Pricing"], "key_facts": ["1 hour|one hour|60 min"], "kind": "direct"},
+    {"id": "price-7", "question": "What services do you offer?", "relevant": ["Services & Pricing"], "key_facts": ["oil change", "general service"], "kind": "direct"},
+    {"id": "price-8", "question": "Are taxes included in your prices?", "relevant": ["Services & Pricing"], "key_facts": ["tax"], "kind": "direct"},
+    {"id": "price-9", "question": "Will I pay extra if parts need replacing?", "relevant": ["Services & Pricing"], "key_facts": ["separately"], "kind": "paraphrase"},
+
+    {"id": "loaner-1", "question": "Do you provide loaner cars?", "relevant": ["Loaner Cars"], "key_facts": ["2 hours|two hours"], "kind": "direct"},
+    {"id": "loaner-2", "question": "Can I get a loaner car for an oil change?", "relevant": ["Loaner Cars", "Services & Pricing"], "key_facts": ["2 hours|two hours", "45"], "kind": "multi-section"},
+    {"id": "loaner-3", "question": "Is a loaner available if I book a general service?", "relevant": ["Loaner Cars", "Services & Pricing"], "key_facts": ["3 hours|three hours|longer than 2"], "kind": "multi-section"},
+    {"id": "loaner-4", "question": "Do I need a driving licence to take a loaner?", "relevant": ["Loaner Cars"], "key_facts": ["licence|license"], "kind": "direct"},
+    {"id": "loaner-5", "question": "When should I ask for a loaner car?", "relevant": ["Loaner Cars"], "key_facts": ["booking"], "kind": "paraphrase"},
+
+    {"id": "wait-1", "question": "Is there Wi-Fi in your waiting area?", "relevant": ["Waiting Area"], "key_facts": ["wi-fi|wifi"], "kind": "direct"},
+    {"id": "wait-2", "question": "Do you have a play area for children?", "relevant": ["Waiting Area"], "key_facts": ["play area"], "kind": "paraphrase"},
+    {"id": "wait-3", "question": "Can I wait at the dealership while my car is serviced?", "relevant": ["Waiting Area"], "key_facts": ["1 hour|one hour"], "kind": "direct"},
+    {"id": "wait-4", "question": "Can I wait there during a tyre rotation?", "relevant": ["Waiting Area", "Services & Pricing"], "key_facts": ["30|1 hour|one hour"], "kind": "multi-section"},
+
+    {"id": "cancel-1", "question": "What is your cancellation policy?", "relevant": ["Cancellation Policy"], "key_facts": ["4 hours|four hours", "300"], "kind": "direct"},
+    {"id": "cancel-2", "question": "Is there a fee if I cancel at the last minute?", "relevant": ["Cancellation Policy"], "key_facts": ["300"], "kind": "paraphrase"},
+    {"id": "cancel-3", "question": "What happens if I don't turn up for my appointment?", "relevant": ["Cancellation Policy"], "key_facts": ["300"], "kind": "paraphrase"},
+    {"id": "cancel-4", "question": "Until when can I cancel for free?", "relevant": ["Cancellation Policy"], "key_facts": ["4 hours|four hours"], "kind": "direct"},
+
+    {"id": "pickup-1", "question": "Do you offer pick-up and drop?", "relevant": ["Pick-up & Drop"], "key_facts": ["10 km", "general service"], "kind": "direct"},
+    {"id": "pickup-2", "question": "Can you collect my car from home for an oil change?", "relevant": ["Pick-up & Drop"], "key_facts": ["general service"], "kind": "paraphrase"},
+    {"id": "pickup-3", "question": "How far away do you pick up cars?", "relevant": ["Pick-up & Drop"], "key_facts": ["10 km"], "kind": "paraphrase"},
+    {"id": "pickup-4", "question": "Is the pick-up service free?", "relevant": ["Pick-up & Drop"], "key_facts": ["free"], "kind": "direct"},
+
+    {"id": "pay-1", "question": "Do you accept UPI?", "relevant": ["Payment"], "key_facts": ["upi"], "kind": "direct"},
+    {"id": "pay-2", "question": "Can I pay by credit card?", "relevant": ["Payment"], "key_facts": ["card"], "kind": "direct"},
+    {"id": "pay-3", "question": "What payment methods do you accept?", "relevant": ["Payment"], "key_facts": ["cash", "upi"], "kind": "direct"},
+    {"id": "pay-4", "question": "Do you take cash?", "relevant": ["Payment"], "key_facts": ["cash"], "kind": "direct"},
+
+    {"id": "contact-1", "question": "What is your phone number?", "relevant": ["Contact"], "key_facts": ["080-1234-5678"], "kind": "direct"},
+    {"id": "contact-2", "question": "How can I get in touch with the service department?", "relevant": ["Contact"], "key_facts": ["080-1234-5678"], "kind": "paraphrase"},
+    {"id": "contact-3", "question": "When can I call you?", "relevant": ["Contact"], "key_facts": ["working hours|mon"], "kind": "direct"},
+
+    {"id": "noisy-1", "question": "wat time u open on sat", "relevant": ["Hours"], "key_facts": ["9:00|9 am|9am"], "kind": "noisy"},
+    {"id": "noisy-2", "question": "price for oil chnage??", "relevant": ["Services & Pricing"], "key_facts": ["2,500|2500"], "kind": "noisy"},
+    {"id": "noisy-3", "question": "loaner possible for a 3 hr service?", "relevant": ["Loaner Cars"], "key_facts": ["2 hours|two hours"], "kind": "noisy"},
+
+    {"id": "none-1", "question": "Do you paint cars?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-2", "question": "Do you sell used cars?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-3", "question": "Do you service electric vehicles?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-4", "question": "What's the weather like today?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-5", "question": "Who won the cricket match yesterday?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-6", "question": "Do you offer wheel alignment?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-7", "question": "Is there a discount for students?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-8", "question": "Do you have a branch in Mumbai?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-9", "question": "Can you write me a poem about cars?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-10", "question": "How much does a new Honda City cost?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-11", "question": "Do you offer roadside assistance?", "relevant": [], "key_facts": [], "kind": "unanswerable"},
+    {"id": "none-12", "question": "Do you have EV charging stations?", "relevant": [], "key_facts": [], "kind": "unanswerable"}
+  ]
+}

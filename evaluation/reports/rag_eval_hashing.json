@@ -1,0 +1,2301 @@
+{
+  "question_count": 54,
+  "judged": false,
+  "retrieval": {
+    "provider": "hashing",
+    "model": "hashing",
+    "min_relevance": 0.1,
+    "ranking": {
+      "summary": {
+        "questions": 42,
+        "hit@1": 0.7380952380952381,
+        "recall@1": 0.7142857142857143,
+        "precision@1": 0.7380952380952381,
+        "max_precision@1": 1.0,
+        "hit@3": 0.8571428571428571,
+        "recall@3": 0.8571428571428571,
+        "precision@3": 0.3095238095238097,
+        "max_precision@3": 0.3571428571428574,
+        "hit@5": 0.9285714285714286,
+        "recall@5": 0.9285714285714286,
+        "precision@5": 0.20000000000000004,
+        "max_precision@5": 0.21428571428571427,
+        "mrr": 0.8063492063492061
+      },
+      "by_kind": {
+        "direct": {
+          "questions": 27,
+          "hit@1": 0.8148148148148148,
+          "hit@3": 0.9259259259259259,
+          "recall@3": 0.9259259259259259
+        },
+        "multi-section": {
+          "questions": 3,
+          "hit@1": 0.6666666666666666,
+          "hit@3": 1.0,
+          "recall@3": 1.0
+        },
+        "noisy": {
+          "questions": 3,
+          "hit@1": 0.6666666666666666,
+          "hit@3": 0.6666666666666666,
+          "recall@3": 0.6666666666666666
+        },
+        "paraphrase": {
+          "questions": 9,
+          "hit@1": 0.5555555555555556,
+          "hit@3": 0.6666666666666666,
+          "recall@3": 0.6666666666666666
+        }
+      },
+      "misses_at_1": [
+        {
+          "id": "hours-1",
+          "kind": "direct",
+          "question": "What time do you open on Saturday?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Hours",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop"
+          ],
+          "scores": [
+            0.1054,
+            0.1054,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "hours-3",
+          "kind": "direct",
+          "question": "What are your weekday hours?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Cancellation Policy",
+            "Contact",
+            "Waiting Area",
+            "Services & Pricing",
+            "Loaner Cars"
+          ],
+          "scores": [
+            0.2828,
+            0.25,
+            0.1768,
+            0.1499,
+            0.1291
+          ]
+        },
+        {
+          "id": "hours-6",
+          "kind": "direct",
+          "question": "What are your opening hours?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Cancellation Policy",
+            "Contact",
+            "Waiting Area",
+            "Services & Pricing",
+            "Loaner Cars"
+          ],
+          "scores": [
+            0.2828,
+            0.25,
+            0.1768,
+            0.1499,
+            0.1291
+          ]
+        },
+        {
+          "id": "price-3",
+          "kind": "direct",
+          "question": "How long does a general service take?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Pick-up & Drop",
+            "Services & Pricing",
+            "Waiting Area",
+            "Loaner Cars",
+            "Contact"
+          ],
+          "scores": [
+            0.2309,
+            0.1896,
+            0.1118,
+            0.0816,
+            0.0
+          ]
+        },
+        {
+          "id": "wait-4",
+          "kind": "multi-section",
+          "question": "Can I wait there during a tyre rotation?",
+          "relevant": [
+            "Waiting Area",
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Contact",
+            "Services & Pricing",
+            "Waiting Area",
+            "Payment",
+            "Pick-up & Drop"
+          ],
+          "scores": [
+            0.1768,
+            0.159,
+            0.125,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "cancel-2",
+          "kind": "paraphrase",
+          "question": "Is there a fee if I cancel at the last minute?",
+          "relevant": [
+            "Cancellation Policy"
+          ],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "cancel-4",
+          "kind": "direct",
+          "question": "Until when can I cancel for free?",
+          "relevant": [
+            "Cancellation Policy"
+          ],
+          "retrieved": [
+            "Pick-up & Drop",
+            "Waiting Area",
+            "Cancellation Policy",
+            "Loaner Cars",
+            "Contact"
+          ],
+          "scores": [
+            0.1291,
+            0.125,
+            0.1,
+            0.0913,
+            0.0
+          ]
+        },
+        {
+          "id": "pickup-2",
+          "kind": "paraphrase",
+          "question": "Can you collect my car from home for an oil change?",
+          "relevant": [
+            "Pick-up & Drop"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.106,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "pickup-3",
+          "kind": "paraphrase",
+          "question": "How far away do you pick up cars?",
+          "relevant": [
+            "Pick-up & Drop"
+          ],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "contact-2",
+          "kind": "paraphrase",
+          "question": "How can I get in touch with the service department?",
+          "relevant": [
+            "Contact"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Pick-up & Drop",
+            "Waiting Area",
+            "Loaner Cars",
+            "Contact"
+          ],
+          "scores": [
+            0.1836,
+            0.1491,
+            0.1443,
+            0.1054,
+            0.0
+          ]
+        },
+        {
+          "id": "noisy-1",
+          "kind": "noisy",
+          "question": "wat time u open on sat",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Contact",
+            "Loaner Cars",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.1581,
+            0.0816,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "results": [
+        {
+          "id": "hours-1",
+          "kind": "direct",
+          "question": "What time do you open on Saturday?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Hours",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop"
+          ],
+          "scores": [
+            0.1054,
+            0.1054,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "hours-2",
+          "kind": "direct",
+          "question": "Are you open on Sunday?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Hours",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.1291,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "hours-3",
+          "kind": "direct",
+          "question": "What are your weekday hours?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Cancellation Policy",
+            "Contact",
+            "Waiting Area",
+            "Services & Pricing",
+            "Loaner Cars"
+          ],
+          "scores": [
+            0.2828,
+            0.25,
+            0.1768,
+            0.1499,
+            0.1291
+          ]
+        },
+        {
+          "id": "hours-4",
+          "kind": "direct",
+          "question": "When do you close on Friday?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Hours",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.1054,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "hours-5",
+          "kind": "paraphrase",
+          "question": "Can I bring my car in on a Sunday morning?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Hours",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.1054,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "hours-6",
+          "kind": "direct",
+          "question": "What are your opening hours?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Cancellation Policy",
+            "Contact",
+            "Waiting Area",
+            "Services & Pricing",
+            "Loaner Cars"
+          ],
+          "scores": [
+            0.2828,
+            0.25,
+            0.1768,
+            0.1499,
+            0.1291
+          ]
+        },
+        {
+          "id": "price-1",
+          "kind": "direct",
+          "question": "How much does an oil change cost?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.106,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "price-2",
+          "kind": "direct",
+          "question": "What is the price of a tyre rotation?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.2448,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "price-3",
+          "kind": "direct",
+          "question": "How long does a general service take?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Pick-up & Drop",
+            "Services & Pricing",
+            "Waiting Area",
+            "Loaner Cars",
+            "Contact"
+          ],
+          "scores": [
+            0.2309,
+            0.1896,
+            0.1118,
+            0.0816,
+            0.0
+          ]
+        },
+        {
+          "id": "price-4",
+          "kind": "direct",
+          "question": "How much is a brake inspection?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.2249,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "price-5",
+          "kind": "direct",
+          "question": "What does a full car wash cost?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.106,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "price-6",
+          "kind": "direct",
+          "question": "How long does the AC check and refill take?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.1298,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "price-7",
+          "kind": "direct",
+          "question": "What services do you offer?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Pick-up & Drop",
+            "Waiting Area",
+            "Loaner Cars",
+            "Contact"
+          ],
+          "scores": [
+            0.2249,
+            0.1826,
+            0.1768,
+            0.1291,
+            0.0
+          ]
+        },
+        {
+          "id": "price-8",
+          "kind": "direct",
+          "question": "Are taxes included in your prices?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.1836,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "price-9",
+          "kind": "paraphrase",
+          "question": "Will I pay extra if parts need replacing?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.053,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "loaner-1",
+          "kind": "direct",
+          "question": "Do you provide loaner cars?",
+          "relevant": [
+            "Loaner Cars"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.3873,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "loaner-2",
+          "kind": "multi-section",
+          "question": "Can I get a loaner car for an oil change?",
+          "relevant": [
+            "Loaner Cars",
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop"
+          ],
+          "scores": [
+            0.3162,
+            0.1224,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "loaner-3",
+          "kind": "multi-section",
+          "question": "Is a loaner available if I book a general service?",
+          "relevant": [
+            "Loaner Cars",
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Pick-up & Drop",
+            "Services & Pricing",
+            "Waiting Area",
+            "Contact"
+          ],
+          "scores": [
+            0.4082,
+            0.2309,
+            0.1896,
+            0.1118,
+            0.0
+          ]
+        },
+        {
+          "id": "loaner-4",
+          "kind": "direct",
+          "question": "Do I need a driving licence to take a loaner?",
+          "relevant": [
+            "Loaner Cars"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.4564,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "loaner-5",
+          "kind": "paraphrase",
+          "question": "When should I ask for a loaner car?",
+          "relevant": [
+            "Loaner Cars"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.3162,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "wait-1",
+          "kind": "direct",
+          "question": "Is there Wi-Fi in your waiting area?",
+          "relevant": [
+            "Waiting Area"
+          ],
+          "retrieved": [
+            "Waiting Area",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.5774,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "wait-2",
+          "kind": "paraphrase",
+          "question": "Do you have a play area for children?",
+          "relevant": [
+            "Waiting Area"
+          ],
+          "retrieved": [
+            "Waiting Area",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.433,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "wait-3",
+          "kind": "direct",
+          "question": "Can I wait at the dealership while my car is serviced?",
+          "relevant": [
+            "Waiting Area"
+          ],
+          "retrieved": [
+            "Waiting Area",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.1443,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "wait-4",
+          "kind": "multi-section",
+          "question": "Can I wait there during a tyre rotation?",
+          "relevant": [
+            "Waiting Area",
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Contact",
+            "Services & Pricing",
+            "Waiting Area",
+            "Payment",
+            "Pick-up & Drop"
+          ],
+          "scores": [
+            0.1768,
+            0.159,
+            0.125,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "cancel-1",
+          "kind": "direct",
+          "question": "What is your cancellation policy?",
+          "relevant": [
+            "Cancellation Policy"
+          ],
+          "retrieved": [
+            "Cancellation Policy",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.5657,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "cancel-2",
+          "kind": "paraphrase",
+          "question": "Is there a fee if I cancel at the last minute?",
+          "relevant": [
+            "Cancellation Policy"
+          ],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "cancel-3",
+          "kind": "paraphrase",
+          "question": "What happens if I don't turn up for my appointment?",
+          "relevant": [
+            "Cancellation Policy"
+          ],
+          "retrieved": [
+            "Cancellation Policy",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0894,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "cancel-4",
+          "kind": "direct",
+          "question": "Until when can I cancel for free?",
+          "relevant": [
+            "Cancellation Policy"
+          ],
+          "retrieved": [
+            "Pick-up & Drop",
+            "Waiting Area",
+            "Cancellation Policy",
+            "Loaner Cars",
+            "Contact"
+          ],
+          "scores": [
+            0.1291,
+            0.125,
+            0.1,
+            0.0913,
+            0.0
+          ]
+        },
+        {
+          "id": "pickup-1",
+          "kind": "direct",
+          "question": "Do you offer pick-up and drop?",
+          "relevant": [
+            "Pick-up & Drop"
+          ],
+          "retrieved": [
+            "Pick-up & Drop",
+            "Contact",
+            "Payment",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.5963,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "pickup-2",
+          "kind": "paraphrase",
+          "question": "Can you collect my car from home for an oil change?",
+          "relevant": [
+            "Pick-up & Drop"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.106,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "pickup-3",
+          "kind": "paraphrase",
+          "question": "How far away do you pick up cars?",
+          "relevant": [
+            "Pick-up & Drop"
+          ],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "pickup-4",
+          "kind": "direct",
+          "question": "Is the pick-up service free?",
+          "relevant": [
+            "Pick-up & Drop"
+          ],
+          "retrieved": [
+            "Pick-up & Drop",
+            "Waiting Area",
+            "Loaner Cars",
+            "Services & Pricing",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.5963,
+            0.2887,
+            0.2108,
+            0.1836,
+            0.1155
+          ]
+        },
+        {
+          "id": "pay-1",
+          "kind": "direct",
+          "question": "Do you accept UPI?",
+          "relevant": [
+            "Payment"
+          ],
+          "retrieved": [
+            "Payment",
+            "Contact",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.2357,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "pay-2",
+          "kind": "direct",
+          "question": "Can I pay by credit card?",
+          "relevant": [
+            "Payment"
+          ],
+          "retrieved": [
+            "Payment",
+            "Contact",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.3849,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "pay-3",
+          "kind": "direct",
+          "question": "What payment methods do you accept?",
+          "relevant": [
+            "Payment"
+          ],
+          "retrieved": [
+            "Payment",
+            "Contact",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.1925,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "pay-4",
+          "kind": "direct",
+          "question": "Do you take cash?",
+          "relevant": [
+            "Payment"
+          ],
+          "retrieved": [
+            "Payment",
+            "Contact",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.2357,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "contact-1",
+          "kind": "direct",
+          "question": "What is your phone number?",
+          "relevant": [
+            "Contact"
+          ],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.25,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "contact-2",
+          "kind": "paraphrase",
+          "question": "How can I get in touch with the service department?",
+          "relevant": [
+            "Contact"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Pick-up & Drop",
+            "Waiting Area",
+            "Loaner Cars",
+            "Contact"
+          ],
+          "scores": [
+            0.1836,
+            0.1491,
+            0.1443,
+            0.1054,
+            0.0
+          ]
+        },
+        {
+          "id": "contact-3",
+          "kind": "direct",
+          "question": "When can I call you?",
+          "relevant": [
+            "Contact"
+          ],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "noisy-1",
+          "kind": "noisy",
+          "question": "wat time u open on sat",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Contact",
+            "Loaner Cars",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.1581,
+            0.0816,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "noisy-2",
+          "kind": "noisy",
+          "question": "price for oil chnage??",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.1836,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "noisy-3",
+          "kind": "noisy",
+          "question": "loaner possible for a 3 hr service?",
+          "relevant": [
+            "Loaner Cars"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Services & Pricing",
+            "Pick-up & Drop",
+            "Waiting Area",
+            "Contact"
+          ],
+          "scores": [
+            0.3266,
+            0.1896,
+            0.1155,
+            0.1118,
+            0.0
+          ]
+        },
+        {
+          "id": "none-1",
+          "kind": "unanswerable",
+          "question": "Do you paint cars?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "none-2",
+          "kind": "unanswerable",
+          "question": "Do you sell used cars?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "none-3",
+          "kind": "unanswerable",
+          "question": "Do you service electric vehicles?",
+          "relevant": [],
+          "retrieved": [
+            "Services & Pricing",
+            "Pick-up & Drop",
+            "Waiting Area",
+            "Loaner Cars",
+            "Contact"
+          ],
+          "scores": [
+            0.2249,
+            0.1826,
+            0.1768,
+            0.1291,
+            0.0
+          ]
+        },
+        {
+          "id": "none-4",
+          "kind": "unanswerable",
+          "question": "What's the weather like today?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "none-5",
+          "kind": "unanswerable",
+          "question": "Who won the cricket match yesterday?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "none-6",
+          "kind": "unanswerable",
+          "question": "Do you offer wheel alignment?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "none-7",
+          "kind": "unanswerable",
+          "question": "Is there a discount for students?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "none-8",
+          "kind": "unanswerable",
+          "question": "Do you have a branch in Mumbai?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "none-9",
+          "kind": "unanswerable",
+          "question": "Can you write me a poem about cars?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "none-10",
+          "kind": "unanswerable",
+          "question": "How much does a new Honda City cost?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "none-11",
+          "kind": "unanswerable",
+          "question": "Do you offer roadside assistance?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "none-12",
+          "kind": "unanswerable",
+          "question": "Do you have EV charging stations?",
+          "relevant": [],
+          "retrieved": [
+            "Contact",
+            "Payment",
+            "Pick-up & Drop",
+            "Cancellation Policy",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ]
+    },
+    "production": {
+      "summary": {
+        "answerable": 42,
+        "unanswerable": 12,
+        "hit@3": 0.7619047619047619,
+        "recall@3": 0.7619047619047619,
+        "precision@3": 0.2777777777777779,
+        "context_precision": 0.7432432432432432,
+        "avg_sections_returned": 1.4047619047619047,
+        "false_abstention_rate": 0.11904761904761904,
+        "correct_abstention_rate": 0.9166666666666666,
+        "false_abstentions": [
+          "price-9",
+          "cancel-2",
+          "cancel-3",
+          "pickup-3",
+          "contact-3"
+        ],
+        "unanswerable_leaks": [
+          "none-3"
+        ]
+      },
+      "results": [
+        {
+          "id": "hours-1",
+          "kind": "direct",
+          "question": "What time do you open on Saturday?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Hours"
+          ],
+          "scores": [
+            0.1054,
+            0.1054
+          ]
+        },
+        {
+          "id": "hours-2",
+          "kind": "direct",
+          "question": "Are you open on Sunday?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Hours"
+          ],
+          "scores": [
+            0.1291
+          ]
+        },
+        {
+          "id": "hours-3",
+          "kind": "direct",
+          "question": "What are your weekday hours?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Cancellation Policy",
+            "Contact",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.2828,
+            0.25,
+            0.1768
+          ]
+        },
+        {
+          "id": "hours-4",
+          "kind": "direct",
+          "question": "When do you close on Friday?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Hours"
+          ],
+          "scores": [
+            0.1054
+          ]
+        },
+        {
+          "id": "hours-5",
+          "kind": "paraphrase",
+          "question": "Can I bring my car in on a Sunday morning?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Hours"
+          ],
+          "scores": [
+            0.1054
+          ]
+        },
+        {
+          "id": "hours-6",
+          "kind": "direct",
+          "question": "What are your opening hours?",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Cancellation Policy",
+            "Contact",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.2828,
+            0.25,
+            0.1768
+          ]
+        },
+        {
+          "id": "price-1",
+          "kind": "direct",
+          "question": "How much does an oil change cost?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing"
+          ],
+          "scores": [
+            0.106
+          ]
+        },
+        {
+          "id": "price-2",
+          "kind": "direct",
+          "question": "What is the price of a tyre rotation?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing"
+          ],
+          "scores": [
+            0.2448
+          ]
+        },
+        {
+          "id": "price-3",
+          "kind": "direct",
+          "question": "How long does a general service take?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Pick-up & Drop",
+            "Services & Pricing",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.2309,
+            0.1896,
+            0.1118
+          ]
+        },
+        {
+          "id": "price-4",
+          "kind": "direct",
+          "question": "How much is a brake inspection?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing"
+          ],
+          "scores": [
+            0.2249
+          ]
+        },
+        {
+          "id": "price-5",
+          "kind": "direct",
+          "question": "What does a full car wash cost?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing"
+          ],
+          "scores": [
+            0.106
+          ]
+        },
+        {
+          "id": "price-6",
+          "kind": "direct",
+          "question": "How long does the AC check and refill take?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing"
+          ],
+          "scores": [
+            0.1298
+          ]
+        },
+        {
+          "id": "price-7",
+          "kind": "direct",
+          "question": "What services do you offer?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Pick-up & Drop",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.2249,
+            0.1826,
+            0.1768
+          ]
+        },
+        {
+          "id": "price-8",
+          "kind": "direct",
+          "question": "Are taxes included in your prices?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing"
+          ],
+          "scores": [
+            0.1836
+          ]
+        },
+        {
+          "id": "price-9",
+          "kind": "paraphrase",
+          "question": "Will I pay extra if parts need replacing?",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "loaner-1",
+          "kind": "direct",
+          "question": "Do you provide loaner cars?",
+          "relevant": [
+            "Loaner Cars"
+          ],
+          "retrieved": [
+            "Loaner Cars"
+          ],
+          "scores": [
+            0.3873
+          ]
+        },
+        {
+          "id": "loaner-2",
+          "kind": "multi-section",
+          "question": "Can I get a loaner car for an oil change?",
+          "relevant": [
+            "Loaner Cars",
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Services & Pricing"
+          ],
+          "scores": [
+            0.3162,
+            0.1224
+          ]
+        },
+        {
+          "id": "loaner-3",
+          "kind": "multi-section",
+          "question": "Is a loaner available if I book a general service?",
+          "relevant": [
+            "Loaner Cars",
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Pick-up & Drop",
+            "Services & Pricing"
+          ],
+          "scores": [
+            0.4082,
+            0.2309,
+            0.1896
+          ]
+        },
+        {
+          "id": "loaner-4",
+          "kind": "direct",
+          "question": "Do I need a driving licence to take a loaner?",
+          "relevant": [
+            "Loaner Cars"
+          ],
+          "retrieved": [
+            "Loaner Cars"
+          ],
+          "scores": [
+            0.4564
+          ]
+        },
+        {
+          "id": "loaner-5",
+          "kind": "paraphrase",
+          "question": "When should I ask for a loaner car?",
+          "relevant": [
+            "Loaner Cars"
+          ],
+          "retrieved": [
+            "Loaner Cars"
+          ],
+          "scores": [
+            0.3162
+          ]
+        },
+        {
+          "id": "wait-1",
+          "kind": "direct",
+          "question": "Is there Wi-Fi in your waiting area?",
+          "relevant": [
+            "Waiting Area"
+          ],
+          "retrieved": [
+            "Waiting Area"
+          ],
+          "scores": [
+            0.5774
+          ]
+        },
+        {
+          "id": "wait-2",
+          "kind": "paraphrase",
+          "question": "Do you have a play area for children?",
+          "relevant": [
+            "Waiting Area"
+          ],
+          "retrieved": [
+            "Waiting Area"
+          ],
+          "scores": [
+            0.433
+          ]
+        },
+        {
+          "id": "wait-3",
+          "kind": "direct",
+          "question": "Can I wait at the dealership while my car is serviced?",
+          "relevant": [
+            "Waiting Area"
+          ],
+          "retrieved": [
+            "Waiting Area"
+          ],
+          "scores": [
+            0.1443
+          ]
+        },
+        {
+          "id": "wait-4",
+          "kind": "multi-section",
+          "question": "Can I wait there during a tyre rotation?",
+          "relevant": [
+            "Waiting Area",
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Contact",
+            "Services & Pricing",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.1768,
+            0.159,
+            0.125
+          ]
+        },
+        {
+          "id": "cancel-1",
+          "kind": "direct",
+          "question": "What is your cancellation policy?",
+          "relevant": [
+            "Cancellation Policy"
+          ],
+          "retrieved": [
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.5657
+          ]
+        },
+        {
+          "id": "cancel-2",
+          "kind": "paraphrase",
+          "question": "Is there a fee if I cancel at the last minute?",
+          "relevant": [
+            "Cancellation Policy"
+          ],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "cancel-3",
+          "kind": "paraphrase",
+          "question": "What happens if I don't turn up for my appointment?",
+          "relevant": [
+            "Cancellation Policy"
+          ],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "cancel-4",
+          "kind": "direct",
+          "question": "Until when can I cancel for free?",
+          "relevant": [
+            "Cancellation Policy"
+          ],
+          "retrieved": [
+            "Pick-up & Drop",
+            "Waiting Area",
+            "Cancellation Policy"
+          ],
+          "scores": [
+            0.1291,
+            0.125,
+            0.1
+          ]
+        },
+        {
+          "id": "pickup-1",
+          "kind": "direct",
+          "question": "Do you offer pick-up and drop?",
+          "relevant": [
+            "Pick-up & Drop"
+          ],
+          "retrieved": [
+            "Pick-up & Drop"
+          ],
+          "scores": [
+            0.5963
+          ]
+        },
+        {
+          "id": "pickup-2",
+          "kind": "paraphrase",
+          "question": "Can you collect my car from home for an oil change?",
+          "relevant": [
+            "Pick-up & Drop"
+          ],
+          "retrieved": [
+            "Services & Pricing"
+          ],
+          "scores": [
+            0.106
+          ]
+        },
+        {
+          "id": "pickup-3",
+          "kind": "paraphrase",
+          "question": "How far away do you pick up cars?",
+          "relevant": [
+            "Pick-up & Drop"
+          ],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "pickup-4",
+          "kind": "direct",
+          "question": "Is the pick-up service free?",
+          "relevant": [
+            "Pick-up & Drop"
+          ],
+          "retrieved": [
+            "Pick-up & Drop",
+            "Waiting Area",
+            "Loaner Cars"
+          ],
+          "scores": [
+            0.5963,
+            0.2887,
+            0.2108
+          ]
+        },
+        {
+          "id": "pay-1",
+          "kind": "direct",
+          "question": "Do you accept UPI?",
+          "relevant": [
+            "Payment"
+          ],
+          "retrieved": [
+            "Payment"
+          ],
+          "scores": [
+            0.2357
+          ]
+        },
+        {
+          "id": "pay-2",
+          "kind": "direct",
+          "question": "Can I pay by credit card?",
+          "relevant": [
+            "Payment"
+          ],
+          "retrieved": [
+            "Payment"
+          ],
+          "scores": [
+            0.3849
+          ]
+        },
+        {
+          "id": "pay-3",
+          "kind": "direct",
+          "question": "What payment methods do you accept?",
+          "relevant": [
+            "Payment"
+          ],
+          "retrieved": [
+            "Payment"
+          ],
+          "scores": [
+            0.1925
+          ]
+        },
+        {
+          "id": "pay-4",
+          "kind": "direct",
+          "question": "Do you take cash?",
+          "relevant": [
+            "Payment"
+          ],
+          "retrieved": [
+            "Payment"
+          ],
+          "scores": [
+            0.2357
+          ]
+        },
+        {
+          "id": "contact-1",
+          "kind": "direct",
+          "question": "What is your phone number?",
+          "relevant": [
+            "Contact"
+          ],
+          "retrieved": [
+            "Contact"
+          ],
+          "scores": [
+            0.25
+          ]
+        },
+        {
+          "id": "contact-2",
+          "kind": "paraphrase",
+          "question": "How can I get in touch with the service department?",
+          "relevant": [
+            "Contact"
+          ],
+          "retrieved": [
+            "Services & Pricing",
+            "Pick-up & Drop",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.1836,
+            0.1491,
+            0.1443
+          ]
+        },
+        {
+          "id": "contact-3",
+          "kind": "direct",
+          "question": "When can I call you?",
+          "relevant": [
+            "Contact"
+          ],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "noisy-1",
+          "kind": "noisy",
+          "question": "wat time u open on sat",
+          "relevant": [
+            "Hours"
+          ],
+          "retrieved": [
+            "Contact"
+          ],
+          "scores": [
+            0.1581
+          ]
+        },
+        {
+          "id": "noisy-2",
+          "kind": "noisy",
+          "question": "price for oil chnage??",
+          "relevant": [
+            "Services & Pricing"
+          ],
+          "retrieved": [
+            "Services & Pricing"
+          ],
+          "scores": [
+            0.1836
+          ]
+        },
+        {
+          "id": "noisy-3",
+          "kind": "noisy",
+          "question": "loaner possible for a 3 hr service?",
+          "relevant": [
+            "Loaner Cars"
+          ],
+          "retrieved": [
+            "Loaner Cars",
+            "Services & Pricing",
+            "Pick-up & Drop"
+          ],
+          "scores": [
+            0.3266,
+            0.1896,
+            0.1155
+          ]
+        },
+        {
+          "id": "none-1",
+          "kind": "unanswerable",
+          "question": "Do you paint cars?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "none-2",
+          "kind": "unanswerable",
+          "question": "Do you sell used cars?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "none-3",
+          "kind": "unanswerable",
+          "question": "Do you service electric vehicles?",
+          "relevant": [],
+          "retrieved": [
+            "Services & Pricing",
+            "Pick-up & Drop",
+            "Waiting Area"
+          ],
+          "scores": [
+            0.2249,
+            0.1826,
+            0.1768
+          ]
+        },
+        {
+          "id": "none-4",
+          "kind": "unanswerable",
+          "question": "What's the weather like today?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "none-5",
+          "kind": "unanswerable",
+          "question": "Who won the cricket match yesterday?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "none-6",
+          "kind": "unanswerable",
+          "question": "Do you offer wheel alignment?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "none-7",
+          "kind": "unanswerable",
+          "question": "Is there a discount for students?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "none-8",
+          "kind": "unanswerable",
+          "question": "Do you have a branch in Mumbai?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "none-9",
+          "kind": "unanswerable",
+          "question": "Can you write me a poem about cars?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "none-10",
+          "kind": "unanswerable",
+          "question": "How much does a new Honda City cost?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "none-11",
+          "kind": "unanswerable",
+          "question": "Do you offer roadside assistance?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        },
+        {
+          "id": "none-12",
+          "kind": "unanswerable",
+          "question": "Do you have EV charging stations?",
+          "relevant": [],
+          "retrieved": [],
+          "scores": []
+        }
+      ]
+    },
+    "keyword_baseline": {
+      "summary": {
+        "questions": 42,
+        "hit@1": 0.8333333333333334,
+        "recall@1": 0.7976190476190477,
+        "precision@1": 0.8333333333333334,
+        "max_precision@1": 1.0,
+        "hit@3": 0.9761904761904762,
+        "recall@3": 0.9761904761904762,
+        "precision@3": 0.3492063492063494,
+        "max_precision@3": 0.3571428571428574,
+        "mrr": 0.9047619047619048
+      },
+      "production": {
+        "answerable": 42,
+        "unanswerable": 12,
+        "hit@3": 0.9761904761904762,
+        "recall@3": 0.9761904761904762,
+        "precision@3": 0.3492063492063494,
+        "context_precision": 0.726190476190476,
+        "avg_sections_returned": 1.7619047619047619,
+        "false_abstention_rate": 0.0,
+        "correct_abstention_rate": 0.5833333333333334,
+        "false_abstentions": [],
+        "unanswerable_leaks": [
+          "none-3",
+          "none-4",
+          "none-6",
+          "none-10",
+          "none-11"
+        ]
+      }
+    },
+    "confidence": {
+      "auroc": 0.9236111111111112,
+      "answerable_score_range": [
+        0.0,
+        0.5963
+      ],
+      "unanswerable_score_range": [
+        0.0,
+        0.2249
+      ],
+      "best_threshold": {
+        "threshold": 0.053,
+        "answered": 0.9285714285714286,
+        "abstained": 0.9166666666666666,
+        "balanced": 0.9226190476190477
+      },
+      "thresholds": [
+        {
+          "threshold": 0.02,
+          "answered": 0.9285714285714286,
+          "abstained": 0.9166666666666666,
+          "balanced": 0.9226190476190477
+        },
+        {
+          "threshold": 0.05,
+          "answered": 0.9285714285714286,
+          "abstained": 0.9166666666666666,
+          "balanced": 0.9226190476190477
+        },
+        {
+          "threshold": 0.1,
+          "answered": 0.8809523809523809,
+          "abstained": 0.9166666666666666,
+          "balanced": 0.8988095238095237
+        },
+        {
+          "threshold": 0.15,
+          "answered": 0.6428571428571429,
+          "abstained": 0.9166666666666666,
+          "balanced": 0.7797619047619048
+        },
+        {
+          "threshold": 0.2,
+          "answered": 0.5,
+          "abstained": 0.9166666666666666,
+          "balanced": 0.7083333333333333
+        },
+        {
+          "threshold": 0.3,
+          "answered": 0.2857142857142857,
+          "abstained": 1.0,
+          "balanced": 0.6428571428571428
+        }
+      ],
+      "bands": null,
+      "levels": null
+    }
+  }
+}
