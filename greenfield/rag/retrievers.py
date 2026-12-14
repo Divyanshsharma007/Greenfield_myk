@@ -34,7 +34,7 @@ from langchain_core.embeddings import Embeddings
 from langchain_core.retrievers import BaseRetriever
 from pydantic import ConfigDict
 
-from greenfield.knowledge import SECTION_KEY, get_kb_sections, section_title
+from greenfield.rag.loader import SECTION_KEY, get_kb_sections, section_title
 from greenfield.rag.chunking import chunk_body
 from greenfield.rag.embeddings import to_unit_vectors
 from greenfield.rag.text import content_tokens, tokenize

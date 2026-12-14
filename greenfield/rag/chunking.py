@@ -2,7 +2,7 @@
 Chunking: cut the knowledge base into pieces that are embedded and retrieved.
 
 Two LangChain splitters, one after the other (structure-aware chunking):
-  1. MarkdownHeaderTextSplitter (in greenfield/knowledge) cuts the file at every
+  1. MarkdownHeaderTextSplitter (in rag/loader.py) cuts the file at every
      '## ' heading, so a chunk never mixes two topics.
   2. RecursiveCharacterTextSplitter cuts a section further ONLY if it is longer
      than `chunk_size`, trying paragraph breaks first, then line breaks, then
@@ -22,7 +22,7 @@ import re
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from greenfield.knowledge import SECTION_KEY, section_title
+from greenfield.rag.loader import SECTION_KEY, section_title
 
 # Bump this when the chunking rules change: the saved FAISS index records it
 # and is rebuilt automatically when it no longer matches.

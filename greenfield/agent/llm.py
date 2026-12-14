@@ -22,7 +22,7 @@ from langchain_core.tools import BaseTool
 from langchain_google_genai.chat_models import ChatGoogleGenerativeAIError
 
 from greenfield.config import Settings
-from greenfield.knowledge import contact_phone
+from greenfield.rag.loader import contact_phone
 
 log = logging.getLogger("greenfield")
 

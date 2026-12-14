@@ -24,7 +24,7 @@ from typing import Callable
 from langchain_core.messages import HumanMessage
 
 from greenfield.guardrails.results import OutputCheck
-from greenfield.knowledge import contact_phone
+from greenfield.rag.loader import contact_phone
 
 log = logging.getLogger("greenfield.guardrails")
 

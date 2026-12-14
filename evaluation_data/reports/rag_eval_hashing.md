@@ -1,5 +1,5 @@
 # RAG evaluation report
-Generated 14 Dec 2026 12:46 with `python -m greenfield.evaluation` on `evaluation/rag_eval_set.json` (54 labelled questions).
+Generated 14 Dec 2026 12:46 with `python -m greenfield.evaluation` on `evaluation_data/rag_eval_set.json` (54 labelled questions).
 
 ## 1. Retrieval
 Embeddings: `hashing` (hashing). Relevance floor in production: 0.1. 42 answerable questions (+ 12 the knowledge base does not answer).

@@ -24,7 +24,7 @@ from filelock import FileLock
 from greenfield import config
 # Atomic file helpers (shared with the vector index); re-exported from here
 # because they are part of how booking data is stored.
-from greenfield.common.files import read_json, write_json_atomic
+from greenfield.file_utils import read_json, write_json_atomic
 
 # Runtime data folder. A module variable (not a constant inside functions) so
 # the tests can point it at a temporary folder with monkeypatch.

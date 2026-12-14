@@ -18,7 +18,7 @@ from greenfield.agent.tools import build_tools
 from greenfield.booking import storage
 from greenfield.config import Settings
 from greenfield.container import build_chat_service, build_retriever
-from greenfield.knowledge import SECTION_KEY, get_kb_sections, section_title
+from greenfield.rag.loader import SECTION_KEY, get_kb_sections, section_title
 from greenfield.rag import (
     HashingEmbeddings,
     KeywordRetriever,

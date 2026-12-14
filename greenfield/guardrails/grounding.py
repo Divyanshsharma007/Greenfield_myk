@@ -22,7 +22,7 @@ from datetime import date
 from langchain_core.messages import HumanMessage, ToolMessage
 
 from greenfield.guardrails.results import OutputCheck
-from greenfield.knowledge import fallback_message
+from greenfield.rag.loader import fallback_message
 
 log = logging.getLogger("greenfield.guardrails")
 

@@ -12,9 +12,8 @@ Modules (one responsibility each):
     availability.py  slot rules + "does the message mention this slot?"
     validation.py    name / phone / car validators
     draft.py         BookingDraft and apply_draft_updates
-    summary.py       the summary text the customer confirms
     creation.py      create_booking (the only writer of bookings)
-    formatting.py    time / duration / rupee formatting
+    presentation.py  time / duration / rupee formatting + the summary text the customer confirms
 
 This __init__ is a *facade*: it re-exports the public functions so callers can
 simply write `from greenfield import booking` and `booking.get_slot(...)`
@@ -53,7 +52,7 @@ from greenfield.booking.catalogue import (
 )
 from greenfield.booking.creation import REFERENCE_ALPHABET, create_booking, generate_reference
 from greenfield.booking.draft import FIELD_QUESTIONS, REQUIRED_FIELDS, BookingDraft, apply_draft_updates
-from greenfield.booking.formatting import format_duration, format_rupees, format_time
+from greenfield.booking.presentation import format_duration, format_rupees, format_summary, format_time
 from greenfield.booking.storage import (
     STARTER_SLOTS_FILE,
     booked_slot_ids,
@@ -69,7 +68,6 @@ from greenfield.booking.storage import (
     schedule_date_range,
     write_json_atomic,
 )
-from greenfield.booking.summary import format_summary
 from greenfield.booking.validation import validate_name, validate_phone, validate_vehicle_text
 
 # Everything above is part of the public API of the booking package.

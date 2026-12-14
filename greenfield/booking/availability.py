@@ -22,7 +22,7 @@ from greenfield.booking.catalogue import (
     normalize_services,
     total_duration_minutes,
 )
-from greenfield.booking.formatting import format_duration, format_time
+from greenfield.booking.presentation import format_duration, format_time
 from greenfield.booking.storage import booked_slot_ids, get_slot, load_bookings, load_slots
 
 

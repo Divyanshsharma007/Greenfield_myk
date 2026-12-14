@@ -8,7 +8,7 @@ Examples:
     python -m greenfield.evaluation --answers judge          # + Gemini faithfulness judge
     python -m greenfield.evaluation --rescore                # re-score the saved answers (no API calls)
 
-The report is written to evaluation/reports/rag_eval_<provider>.md, and the
+The report is written to evaluation_data/reports/rag_eval_<provider>.md, and the
 per-question details to a .json file next to it.
 """
 
@@ -24,7 +24,7 @@ from pathlib import Path
 from greenfield.config import load_settings
 from greenfield.evaluation import report, retrieval_eval, runner
 
-REPORT_DIR = Path(__file__).resolve().parents[2] / "evaluation" / "reports"
+REPORT_DIR = Path(__file__).resolve().parents[2] / "evaluation_data" / "reports"
 
 
 def main() -> None:

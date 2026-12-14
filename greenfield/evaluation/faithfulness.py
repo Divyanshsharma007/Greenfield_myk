@@ -27,7 +27,7 @@ from langchain_core.messages import ToolMessage
 from pydantic import BaseModel, Field
 
 from greenfield.guardrails.grounding import is_fallback, normalise, numbers_in
-from greenfield.knowledge import fallback_message
+from greenfield.rag.loader import fallback_message
 
 # normalise / numbers_in / is_fallback are shared with the live grounding
 # guardrail (greenfield/guardrails/grounding.py): evaluation and production use

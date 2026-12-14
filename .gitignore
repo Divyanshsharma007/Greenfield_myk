@@ -1,16 +1,30 @@
-# secrets
+# secrets: never commit real keys (.env.example is the template)
 .env
+.env.*
+!.env.example
 
-# Python
+# virtual environments
 .venv/
 venv/
+env/
+ENV/
+
+# Python caches and build output
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
 
 # runtime data (created automatically from starter_data/ on first run)
 data/
 *.tmp
+*.log
 
 # editors / OS
 .vscode/

@@ -23,7 +23,7 @@ from greenfield.booking import storage
 from greenfield.config import DEFAULT_DATA_DIR, Settings
 from greenfield.container import CONFIDENCE_BANDS, DEFAULT_MIN_RELEVANCE, build_retriever
 from greenfield.evaluation import faithfulness, metrics, retrieval_eval
-from greenfield.knowledge import fallback_message
+from greenfield.rag.loader import fallback_message
 from greenfield.rag import HashingEmbeddings, KeywordRetriever, KnowledgeIndex, VectorRetriever, build_embeddings
 from greenfield.rag.confidence import LEVELS, ConfidenceBands, level_for_score
 from greenfield.rag.embeddings import embedding_model_id

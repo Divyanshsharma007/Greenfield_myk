@@ -24,9 +24,9 @@ from typing import Iterable
 from langchain_core.runnables import Runnable
 
 from greenfield.evaluation import metrics
-from greenfield.knowledge import get_kb_sections, section_title
+from greenfield.rag.loader import get_kb_sections, section_title
 
-DEFAULT_EVAL_SET = Path(__file__).resolve().parents[2] / "evaluation" / "rag_eval_set.json"
+DEFAULT_EVAL_SET = Path(__file__).resolve().parents[2] / "evaluation_data" / "rag_eval_set.json"
 
 
 def load_eval_set(path: Path = DEFAULT_EVAL_SET) -> list[dict]:

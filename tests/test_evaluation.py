@@ -15,7 +15,7 @@ from greenfield.agent.session import Session, TurnContext
 from greenfield.agent.tools import LOW_CONFIDENCE_WARNING, build_tools, knowledge_result
 from greenfield.config import Settings
 from greenfield.evaluation import faithfulness, metrics, retrieval_eval, runner
-from greenfield.knowledge import SECTION_KEY, fallback_message
+from greenfield.rag.loader import SECTION_KEY, fallback_message
 from greenfield.rag import HashingEmbeddings, KnowledgeIndex, VectorRetriever
 from greenfield.rag.confidence import ConfidenceBands, level_for_score, retrieval_confidence
 from greenfield.booking import storage

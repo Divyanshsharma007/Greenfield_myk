@@ -18,7 +18,7 @@ from greenfield.booking import storage
 from greenfield.booking.availability import slot_problem
 from greenfield.booking.catalogue import normalize_services, total_duration_minutes, total_price
 from greenfield.booking.draft import BookingDraft
-from greenfield.booking.summary import format_summary
+from greenfield.booking.presentation import format_summary
 from greenfield.booking.validation import validate_name, validate_phone, validate_vehicle_text
 
 REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I confusion

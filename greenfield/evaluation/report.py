@@ -165,7 +165,7 @@ def render(results: dict) -> str:
     out = [
         "# RAG evaluation report",
         f"Generated {datetime.now():%d %b %Y %H:%M} with `python -m greenfield.evaluation` "
-        f"on `evaluation/rag_eval_set.json` ({results['question_count']} labelled questions).",
+        f"on `evaluation_data/rag_eval_set.json` ({results['question_count']} labelled questions).",
         "",
     ]
     out += retrieval_section(results["retrieval"])

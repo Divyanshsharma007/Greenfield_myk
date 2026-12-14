@@ -35,7 +35,7 @@ from greenfield.guardrails import GroundingGuard, InputGuard, LLMModerator, PiiG
 from greenfield import booking
 from greenfield.booking import storage
 from greenfield.config import Settings, load_settings
-from greenfield.knowledge import kb_fingerprint
+from greenfield.rag.loader import kb_fingerprint
 from greenfield.rag import (
     KeywordRetriever,
     KnowledgeIndex,
@@ -61,7 +61,7 @@ log = logging.getLogger("greenfield")
 DEFAULT_MIN_RELEVANCE = {"gemini": 0.60, "hashing": 0.10}
 
 # Retrieval confidence bands (rag/confidence.py), calibrated with
-# `python -m greenfield.evaluation` on evaluation/rag_eval_set.json
+# `python -m greenfield.evaluation` on evaluation_data/rag_eval_set.json
 # (gemini-embedding-001, 768 dims, 54 questions): every question scoring >= 0.70
 # had the right section ranked first; 0.66-0.70 held only answerable questions;
 # all 10 unanswerable questions above the 0.60 floor scored below 0.66.

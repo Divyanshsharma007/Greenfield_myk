@@ -5,7 +5,7 @@ Instead of letting the LLM answer from its general knowledge, every factual
 question is answered from passages RETRIEVED from knowledge_base.md:
 
     knowledge_base.md
-        -> MarkdownHeaderTextSplitter        one Document per '## ' section   (knowledge/)
+        -> MarkdownHeaderTextSplitter        one Document per '## ' section   (loader.py)
         -> RecursiveCharacterTextSplitter    long sections split further       (chunking.py)
         -> Embeddings                        Gemini embedding model            (embeddings.py)
         -> FAISS vector store                langchain_community, saved under data/  (vector_store.py, indexing.py)

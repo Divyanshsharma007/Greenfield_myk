@@ -36,7 +36,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from greenfield import booking
 from greenfield.agent import guards
 from greenfield.agent.session import BookingState, Session, TurnContext, draft_status, present_summary, refresh_state
-from greenfield.knowledge import fallback_message, section_title
+from greenfield.rag.loader import fallback_message, section_title
 from greenfield.rag.confidence import ConfidenceBands, retrieval_confidence
 
 log = logging.getLogger("greenfield")

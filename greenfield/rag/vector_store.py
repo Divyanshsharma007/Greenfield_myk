@@ -29,7 +29,7 @@ from pathlib import Path
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 
-from greenfield.common.files import read_json, write_json_atomic
+from greenfield.file_utils import read_json, write_json_atomic
 
 # Importing langchain_community prints a deprecation notice ("being sunset") on
 # every start; it is documented above, so keep the logs readable.

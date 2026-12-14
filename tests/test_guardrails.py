@@ -13,7 +13,7 @@ from greenfield.guardrails import GroundingGuard, InputGuard, LLMModerator, PiiG
 from greenfield.guardrails.input_rules import moderate_with_rules
 from greenfield.guardrails.llm_moderator import ModerationVerdict
 from greenfield.guardrails.pii import REDACTED
-from greenfield.knowledge import fallback_message
+from greenfield.rag.loader import fallback_message
 from test_agent import ALL_DETAILS, FakeGemini, call, make_service, text
 from test_semantic_cache import make_cache
 

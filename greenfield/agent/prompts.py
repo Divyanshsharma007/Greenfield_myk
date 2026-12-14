@@ -18,7 +18,7 @@ from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from greenfield import booking
 from greenfield.agent.session import BookingState, Session, draft_status
-from greenfield.knowledge import fallback_message
+from greenfield.rag.loader import fallback_message
 
 # The {placeholders} are filled by prompt_variables(). Values are inserted as
 # plain text (never parsed again), so braces inside the booking state are safe.

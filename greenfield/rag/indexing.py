@@ -20,7 +20,7 @@ from typing import Callable
 
 from langchain_core.embeddings import Embeddings
 
-from greenfield.knowledge import get_kb_sections, kb_fingerprint
+from greenfield.rag.loader import get_kb_sections, kb_fingerprint
 from greenfield.rag.chunking import CHUNKER_VERSION, chunk_sections
 from greenfield.rag.vector_store import FAISS, build_faiss, load_faiss, save_faiss
 

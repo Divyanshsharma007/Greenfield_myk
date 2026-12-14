@@ -6,7 +6,7 @@ that prices, durations and hours are parsed from the file correctly.
 
 from greenfield import booking
 from greenfield.agent.tools import knowledge_result
-from greenfield.knowledge import fallback_message, get_kb_sections, section_title
+from greenfield.rag.loader import fallback_message, get_kb_sections, section_title
 from greenfield.rag import KeywordRetriever
 
 

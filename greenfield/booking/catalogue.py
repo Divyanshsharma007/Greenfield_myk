@@ -15,7 +15,7 @@ from __future__ import annotations
 import re
 from datetime import datetime, time
 
-from greenfield.knowledge import get_kb_sections, section_title
+from greenfield.rag.loader import get_kb_sections, section_title
 
 # Index 0 = Monday, matching Python's datetime.weekday() numbering.
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]

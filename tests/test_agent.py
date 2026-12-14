@@ -37,7 +37,7 @@ from greenfield.agent.tools import build_tools
 from greenfield.api import create_app
 from greenfield.config import Settings
 from greenfield.container import build_chat_service
-from greenfield.knowledge import fallback_message
+from greenfield.rag.loader import fallback_message
 from greenfield.rag import KeywordRetriever
 
 # A complete, valid booking: oil change on Thursday 14 Jan 2027 at 1 PM (slot S08).

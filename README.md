@@ -42,7 +42,7 @@ LangChain is used wherever it offers a fitting component:
 
 | Job | LangChain / LangGraph component | Where |
 |---|---|---|
-| Split the KB into `## ` sections | `MarkdownHeaderTextSplitter` → `Document`s | `knowledge/kb_loader.py` |
+| Split the KB into `## ` sections | `MarkdownHeaderTextSplitter` → `Document`s | `rag/loader.py` |
 | Split long sections into chunks | `RecursiveCharacterTextSplitter` (paragraph → line → word) | `rag/chunking.py` |
 | Embeddings | `GoogleGenerativeAIEmbeddings`; offline `HashingEmbeddings` implements the `Embeddings` interface | `rag/embeddings.py` |
 | Vector database, save/load | `langchain_community.vectorstores.FAISS` (`from_documents`, `save_local`, `load_local`) | `rag/vector_store.py`, `rag/indexing.py` |
@@ -73,20 +73,17 @@ greenfield-motors/
 ├── greenfield/                   The application package
 │   ├── config.py                 File paths + Settings (all tunables, read from .env)
 │   ├── container.py              Composition root: builds and wires all objects
-│   ├── common/
-│   │   └── files.py              Atomic JSON/bytes writes (shared)
-│   ├── knowledge/
-│   │   └── kb_loader.py          knowledge_base.md → section Documents (MarkdownHeaderTextSplitter); phone; fallback
+│   ├── file_utils.py             Atomic JSON/bytes writes (booking storage + FAISS index)
 │   ├── booking/                  Business rules – no AI code
 │   │   ├── catalogue.py          Services, prices, durations, opening hours (parsed from KB)
 │   │   ├── storage.py            data/ files, FileLock, crash repair
 │   │   ├── availability.py       Slot rules; "does the message mention this slot?"
 │   │   ├── validation.py         Name / phone / car validators
 │   │   ├── draft.py              BookingDraft + apply_draft_updates
-│   │   ├── summary.py            The summary text the customer confirms
 │   │   ├── creation.py           create_booking (the only writer of bookings)
-│   │   └── formatting.py         Time / duration / ₹ formatting
+│   │   └── presentation.py       Time / duration / ₹ formatting + the summary the customer confirms
 │   ├── rag/                      Retrieval-Augmented Generation
+│   │   ├── loader.py             knowledge_base.md → section Documents (MarkdownHeaderTextSplitter); phone; fallback
 │   │   ├── chunking.py           Structure-aware chunking (RecursiveCharacterTextSplitter)
 │   │   ├── embeddings.py         Embeddings factory (Gemini / offline hashing)
 │   │   ├── vector_store.py       LangChain FAISS store: cosine config, build, save, load
@@ -122,7 +119,7 @@ greenfield-motors/
 │       ├── schemas.py            ChatRequest / ChatResponse
 │       └── routes.py             create_app(): FastAPI endpoints
 ├── static/                       index.html, style.css, script.js
-├── evaluation/
+├── evaluation_data/              Evaluation data (the code is in greenfield/evaluation/)
 │   ├── rag_eval_set.json         54 labelled questions (42 answerable, 12 not in the KB)
 │   └── reports/                  Generated reports (Gemini and offline hashing)
 ├── starter_data/                 Supplied data – NEVER modified by the app
@@ -147,7 +144,7 @@ greenfield-motors/
 └── README.md
 ```
 
-Dependencies point one way only: `api → agent → (rag, booking, guardrails) → knowledge → config`. Nothing in `booking/` or `rag/` knows that an LLM or a web server exists.
+Dependencies point one way only: `api → agent → (rag, booking, guardrails) → rag/loader → config`. Nothing in `booking/` or `rag/` knows that an LLM or a web server exists.
 
 ## 4. Architecture
 
@@ -192,7 +189,7 @@ question ─► search_knowledge_base(query) ─► embed query ─► FAISS top
                                                    ─► passages + "answer ONLY from these" ─► Gemini
 ```
 
-1. **Chunking** (`knowledge/kb_loader.py`, `rag/chunking.py`): structure-aware, with two LangChain splitters. `MarkdownHeaderTextSplitter` cuts at every `## ` heading, so each chunk belongs to one section and is embedded with its title ("Loaner Cars\n…"). `RecursiveCharacterTextSplitter` splits a section only when it is longer than 800 characters, at paragraph breaks first, then lines; tables are never cut. With today's small KB this gives 8 chunks, one per section; the rules matter once longer policies are added.
+1. **Chunking** (`rag/loader.py`, `rag/chunking.py`): structure-aware, with two LangChain splitters. `MarkdownHeaderTextSplitter` cuts at every `## ` heading, so each chunk belongs to one section and is embedded with its title ("Loaner Cars\n…"). `RecursiveCharacterTextSplitter` splits a section only when it is longer than 800 characters, at paragraph breaks first, then lines; tables are never cut. With today's small KB this gives 8 chunks, one per section; the rules matter once longer policies are added.
 2. **Embeddings** (`rag/embeddings.py`): `gemini-embedding-001`, 768 dimensions. Gemini optimises vectors per *task type*: chunks are embedded as `RETRIEVAL_DOCUMENT`, questions as `RETRIEVAL_QUERY`.
 3. **Vector database** (`rag/vector_store.py`): LangChain's `FAISS` store with `DistanceStrategy.MAX_INNER_PRODUCT` and `normalize_L2=True` (an exact `IndexFlatIP`). Vectors are normalised to length 1, so the inner product is the cosine similarity. "Flat" = exact search, which is right for tens of chunks (IVF/HNSW approximate indexes only pay off at hundreds of thousands).
 4. **Persistence** (`rag/indexing.py`): the store is saved with `save_local`, plus a manifest (KB SHA-256 hash, embedding model, chunker version). On start-up it is loaded from disk, so the KB is **not** re-embedded. If `knowledge_base.md` is edited, its hash changes and the index rebuilds automatically, without a restart.
@@ -297,7 +294,7 @@ BOOKING_COMPLETED ◄──clear "yes"── AWAITING_CONFIRMATION ◄───�
 `booking/creation.py: create_booking()` acquires a `FileLock` (threads **and** processes), reloads both files, re-checks the slot with the same `slot_problem()` used for listing, re-validates every detail, appends to `bookings.json` (atomic write), then marks the slot taken in `slots.json` (atomic write).
 
 - **Starter data is never modified**: `starter_data/slots.json` is copied to `data/slots.json` on first run. Delete `data/` to reset (the FAISS index is rebuilt automatically).
-- **Atomic writes**: temp file + `fsync` + `os.replace()` (`common/files.py`), also used for the FAISS index files.
+- **Atomic writes**: temp file + `fsync` + `os.replace()` (`file_utils.py`), also used for the FAISS index files.
 - **Recovery**: `bookings.json` is written first and is the source of truth; `reconcile_storage()` repairs `slots.json` at start-up.
 - **Limits**: whole-file rewrites and one global lock. In production: PostgreSQL with `SELECT … FOR UPDATE` and a unique constraint on active slot bookings.
 
@@ -378,7 +375,7 @@ python -m greenfield.evaluation --provider hashing --answers none   # offline, n
 python -m greenfield.evaluation --rescore                           # re-score saved answers, no API calls
 ```
 
-`evaluation/rag_eval_set.json` has 54 questions: 42 answerable, labelled with the relevant KB section(s) and key facts (direct, paraphrased, noisy and multi-section), and 12 the KB doesn't answer. The run uses a temporary copy of `data/`, so nothing real is touched. Reports go to `evaluation/reports/`.
+`evaluation_data/rag_eval_set.json` has 54 questions: 42 answerable, labelled with the relevant KB section(s) and key facts (direct, paraphrased, noisy and multi-section), and 12 the KB doesn't answer. The run uses a temporary copy of `data/`, so nothing real is touched. Reports go to `evaluation_data/reports/`.
 
 **Metrics**
 - **hit@k (retrieval@k):** a relevant section is in the top *k*. **recall@k:** share of relevant sections in the top *k*. **precision@k:** relevant results ÷ *k* (with a "max possible" column, since most questions have one relevant section). **MRR:** 1 / rank of the first relevant section.
@@ -407,7 +404,7 @@ python -m greenfield.evaluation --rescore                           # re-score s
 
 **Confidence levels.** `search_knowledge_base` reports a level from the best similarity score (`rag/confidence.py`): **high** ≥ 0.70 (19/19 answerable, 100% top-1 correct), **medium** ≥ 0.66 (all answerable, 82% top-1), **low** = above the 0.60 floor but below 0.66 (10 of 16 were unanswerable; the tool tells the model to be extra careful), **none** = nothing retrieved. The bands were chosen on this same set, so these numbers are in-sample. With the offline hashing embeddings the levels are off (no calibration).
 
-What the numbers say: ranking is strong (the right section is always in the top 3); the 0.60 floor lets most unanswerable questions through, and the grounding instruction plus the confidence level are what make the answers honest. Full details, misses and answers to review: `evaluation/reports/rag_eval_gemini.md`.
+What the numbers say: ranking is strong (the right section is always in the top 3); the 0.60 floor lets most unanswerable questions through, and the grounding instruction plus the confidence level are what make the answers honest. Full details, misses and answers to review: `evaluation_data/reports/rag_eval_gemini.md`.
 
 ## 17. Running the tests
 

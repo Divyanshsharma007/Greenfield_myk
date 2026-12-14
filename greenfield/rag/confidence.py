@@ -11,7 +11,7 @@ into a level the LLM (and a developer reading logs) can act on:
                                          slip past the relevance floor ended up
     none     nothing retrieved           the KB does not cover the question
 
-The bands are CALIBRATED on the labelled set in evaluation/rag_eval_set.json
+The bands are CALIBRATED on the labelled set in evaluation_data/rag_eval_set.json
 (run `python -m greenfield.evaluation`), separately per embedding model,
 because raw similarity values differ between models. Keyword-fallback results
 have no cosine score, so they get no level.

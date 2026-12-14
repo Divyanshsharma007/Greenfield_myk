@@ -8,7 +8,11 @@ Uses LangChain's MarkdownHeaderTextSplitter, so every section is a LangChain
 
 Single responsibility: turning the Markdown file into section Documents (plus
 two facts every part of the app needs: the contact phone number and the
-"I don't know" fallback sentence). Searching is done elsewhere (greenfield/rag).
+"I don't know" fallback sentence). Searching is done by the other rag modules.
+
+It lives in the rag package (first step of the pipeline) but is also used by
+booking/catalogue.py, which parses prices and hours from the same sections,
+so there is exactly one parser for the knowledge base.
 """
 
 from __future__ import annotations

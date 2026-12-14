@@ -8,6 +8,6 @@ Evaluation of the RAG module (run with `python -m greenfield.evaluation`).
     report.py          Markdown report
     __main__.py        command line
 
-The labelled questions live in evaluation/rag_eval_set.json; reports are
-written to evaluation/reports/.
+The labelled questions live in evaluation_data/rag_eval_set.json; reports are
+written to evaluation_data/reports/.
 """
