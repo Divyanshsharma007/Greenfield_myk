@@ -73,6 +73,8 @@ body {
   background: #f1f3f2;
   border-bottom-left-radius: 4px;
 }
+/* small line under a bot reply, e.g. "Instant answer from FAQ cache" */
+.message-note { margin-top: 4px; font-size: 0.75rem; color: var(--muted); }
 .message.error {
   align-self: flex-start;
   background: var(--error-bg);

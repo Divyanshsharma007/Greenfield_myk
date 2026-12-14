@@ -1,20 +1,28 @@
-"""Tests for knowledge-base parsing and retrieval (booking.py, section 1).
+"""Tests for knowledge-base parsing, the catalogue and the keyword (fallback) retriever.
 
 These read the real starter_data/knowledge_base.md, so they also confirm
 that prices, durations and hours are parsed from the file correctly.
 """
 
-import booking
+from greenfield import booking
+from greenfield.agent.tools import knowledge_result
+from greenfield.knowledge import fallback_message, get_kb_sections, section_title
+from greenfield.rag import KeywordRetriever
+
+
+def search(query: str) -> dict:
+    """Helper: what the search tool would return with keyword retrieval."""
+    return knowledge_result(KeywordRetriever().invoke(query))
 
 
 def titles(query: str) -> list[str]:
-    """Helper: the titles of the sections search_knowledge_base returns for a question."""
-    return [s["title"] for s in booking.search_knowledge_base(query)["sections"]]
+    """Helper: the titles of the sections keyword retrieval returns for a question."""
+    return [s["title"] for s in search(query)["sections"]]
 
 
 def test_kb_is_split_into_all_sections():
     """The KB file is split at every '## ' heading into the 8 topics, in file order."""
-    names = [s.title for s in booking.get_kb_sections()]
+    names = [section_title(s) for s in get_kb_sections()]
     assert names == ["Hours", "Services & Pricing", "Loaner Cars", "Waiting Area",
                      "Cancellation Policy", "Pick-up & Drop", "Payment", "Contact"]
 
@@ -26,7 +34,7 @@ def test_saturday_opening_question_retrieves_hours_first():
 
 def test_price_question_retrieves_pricing():
     """A price question returns the price table, including the real price of a tyre rotation."""
-    result = booking.search_knowledge_base("How much is a tyre rotation?")
+    result = search("How much is a tyre rotation?")
     assert result["found"] is True
     assert result["sections"][0]["title"] == "Services & Pricing"
     assert "₹1,200" in result["sections"][0]["content"]
@@ -39,7 +47,6 @@ def test_loaner_question_retrieves_loaner_section():
 
 def test_multi_section_question_returns_both_sections():
     """Questions needing two sections (loaner rule + oil change duration) get both."""
-    # Needs the loaner rule AND the oil-change duration to answer correctly.
     found = titles("Can I get a loaner for an oil change?")
     assert "Loaner Cars" in found and "Services & Pricing" in found
 
@@ -47,7 +54,7 @@ def test_multi_section_question_returns_both_sections():
 def test_unsupported_questions_are_not_found():
     """Topics the KB doesn't cover return found=False plus the fallback with the real phone number."""
     for query in ["Is there EV charging?", "Do you paint cars?", "What's the weather like?"]:
-        result = booking.search_knowledge_base(query)
+        result = search(query)
         assert result["found"] is False, query
         assert "080-1234-5678" in result["instruction"]
 
@@ -56,14 +63,14 @@ def test_loosely_related_results_still_carry_the_abstain_instruction():
     """Even a loose match tells the model to fall back if the sections don't answer the question."""
     # "offer" points to the services list; EV charging is not in it, so the
     # instruction tells the model to fall back instead of guessing.
-    result = booking.search_knowledge_base("Do you offer EV charging?")
+    result = search("Do you offer EV charging?")
     assert "EV" not in result["sections"][0]["content"]
-    assert booking.fallback_message() in result["instruction"]
+    assert fallback_message() in result["instruction"]
 
 
 def test_fallback_message_uses_real_phone_number():
     """The 'I don't know' sentence uses the phone number from the KB Contact section."""
-    message = booking.fallback_message()
+    message = fallback_message()
     assert message.startswith("I don't have that information in our dealership knowledge base.")
     assert "080-1234-5678" in message
 
@@ -99,3 +106,10 @@ def test_normalize_services_splits_unknown_and_removes_duplicates():
     valid, unknown = booking.normalize_services(["oil", "Oil change", "wheel alignment"])
     assert valid == ["Oil change"]
     assert unknown == ["wheel alignment"]
+
+
+def test_services_mentioned_in_free_text():
+    """Service names and nicknames are recognised inside a sentence (used by the FAQ cache)."""
+    assert booking.services_mentioned("How much is an oil change and a tyre rotation?") == {
+        "Oil change", "Tyre rotation"}
+    assert booking.services_mentioned("Do you take cards?") == set()

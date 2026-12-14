@@ -29,10 +29,17 @@ function scrollToBottom() {
 }
 
 // textContent (not innerHTML) so nothing from the bot or user is run as HTML.
-function addMessage(text, kind) {
+// `note` is an optional small line under the message (e.g. "answered from FAQ cache").
+function addMessage(text, kind, note = null) {
   const div = document.createElement("div");
   div.className = `message ${kind}`;
   div.textContent = text;
+  if (note) {
+    const noteEl = document.createElement("div");
+    noteEl.className = "message-note";
+    noteEl.textContent = note;
+    div.appendChild(noteEl);
+  }
   messagesEl.appendChild(div);
   scrollToBottom();
 }
@@ -114,7 +121,8 @@ formEl.addEventListener("submit", async (event) => {
 
   try {
     const data = await sendMessage(text);
-    addMessage(data.reply, "bot");
+    // data.cached = the server answered from its semantic FAQ cache (no AI call).
+    addMessage(data.reply, "bot", data.cached ? "⚡ Instant answer from FAQ cache" : null);
     if (data.summary) {
       // Remove the first line ("Booking summary"); it becomes the card title.
       const body = data.summary.split("\n").slice(1).join("\n");

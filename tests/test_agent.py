@@ -1,9 +1,11 @@
-"""Tests for app.py: the LangGraph agent, the state machine and confirmation guards.
+"""Tests for the agent (greenfield/agent): LangGraph loop, state machine, guards, API.
 
 Gemini is replaced by a scripted fake chat model that returns real LangChain
-AIMessage objects (text or tool calls). The real LangGraph graph runs around
-it, so this tests what the SERVER does when the model asks for a tool
-(including when the model misbehaves) without an API key or network.
+AIMessage objects (text or tool calls). The REAL ChatService, LangGraph graph,
+tools and guards run around it, so this tests what the SERVER does when the
+model asks for a tool (including when the model misbehaves) without an API
+key or network. Knowledge-base questions use keyword retrieval here; the
+FAISS/MMR pipeline has its own tests in test_rag.py.
 
 How a test reads:
     turn(fake, session, "customer message",
@@ -18,12 +20,25 @@ import json
 
 import pytest
 from fastapi.testclient import TestClient
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.runnables import RunnableLambda
 from langchain_google_genai._function_utils import convert_to_genai_function_declarations
 from langchain_google_genai.chat_models import GoogleAPIError, GoogleRateLimitError
 
-import app
-import booking
+from greenfield import booking
+from greenfield.agent import guards
+from greenfield.agent.chat_service import ChatService
+from greenfield.agent.graph import RECURSION_LIMIT, ask_agent, build_agent_graph
+from greenfield.agent.llm import GeminiUnavailable, LLMClient
+from greenfield.agent.prompts import build_system_instruction
+from greenfield.agent.replies import fallback_reply
+from greenfield.agent.session import BookingState, Session, SessionStore, TurnContext
+from greenfield.agent.tools import build_tools
+from greenfield.api import create_app
+from greenfield.config import Settings
+from greenfield.container import build_chat_service
+from greenfield.knowledge import fallback_message
+from greenfield.rag import KeywordRetriever
 
 # A complete, valid booking: oil change on Thursday 14 Jan 2027 at 1 PM (slot S08).
 ALL_DETAILS = {"customer_name": "Asha Rao", "phone": "9876543210", "car_make": "Honda",
@@ -54,12 +69,36 @@ def overloaded() -> GoogleAPIError:
     return GoogleAPIError(503, {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
 
 
+def make_service(model, faq_cache=None) -> ChatService:
+    """The real chat service (graph, tools, guards) wired around a given chat model."""
+    tools = build_tools(KeywordRetriever())
+    # The graph chains `prompt | model`, so the model receives a ChatPromptValue;
+    # RunnableLambda turns the fake into a Runnable that gets the plain messages.
+    runnable = RunnableLambda(lambda prompt: model.invoke(prompt.to_messages()))
+    llm = LLMClient(lambda: runnable, retry_seconds=0)   # retry_seconds=0: don't really wait in tests
+    return ChatService(build_agent_graph(llm, tools), SessionStore(), model_name="fake-gemini",
+                       retrieval_name="keyword", faq_cache=faq_cache)
+
+
+def parse_tool_result(content: str) -> dict:
+    """A ToolMessage's content as a dict.
+
+    Our tools return JSON. LangGraph's ToolNode answers an unknown tool name
+    with plain text ("Error: ... is not a valid tool"), so wrap that.
+    """
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError:
+        return {"ok": False, "error": content}
+
+
 class FakeGemini:
     """Stands in for the tool-bound ChatGoogleGenerativeAI (only .invoke is used)."""
 
     def __init__(self):
         self.queue: list = []               # scripted replies, used in order
         self.tool_results: list[dict] = []  # what our tools returned, for assertions
+        self.service = make_service(self)   # the real ChatService around this fake
 
     def invoke(self, messages):
         # The graph calls invoke() with the whole conversation. The ToolMessages
@@ -69,7 +108,7 @@ class FakeGemini:
         for message in reversed(messages):
             if not isinstance(message, ToolMessage):
                 break
-            trailing.insert(0, json.loads(message.content))
+            trailing.insert(0, parse_tool_result(message.content))
         self.tool_results.extend(trailing)
         # Return (or raise) the next scripted reply.
         item = self.queue.pop(0)
@@ -79,32 +118,26 @@ class FakeGemini:
 
 
 @pytest.fixture
-def fake(monkeypatch):
-    """Fixture: replace the real Gemini model with FakeGemini and start with no sessions."""
-    fake_model = FakeGemini()
-    # get_chat_model() returns _chat_model if it is already set, so this makes
-    # the app use the fake instead of creating a real Gemini client.
-    monkeypatch.setattr(app, "_chat_model", fake_model)
-    monkeypatch.setattr(app, "SESSIONS", {})
-    monkeypatch.setattr(app, "SERVER_ERROR_RETRY_SECONDS", 0)  # don't really wait in tests
-    return fake_model
+def fake():
+    """Fixture: a fresh fake Gemini (and chat service) for every test."""
+    return FakeGemini()
 
 
-def turn(fake: FakeGemini, session: app.Session, message: str, *responses) -> dict:
+def turn(fake: FakeGemini, session: Session, message: str, *responses) -> dict:
     """Helper: queue the fake model's replies, then send one customer message."""
     fake.queue = list(responses)
     fake.tool_results = []
     # Exactly what the /api/chat endpoint does for one message.
-    return app.run_turn(session, message)
+    return fake.service.run_turn(session, message)
 
 
-def session_with_summary(fake: FakeGemini) -> app.Session:
+def session_with_summary(fake: FakeGemini) -> Session:
     """A session where all details were given and the summary was shown."""
-    session = app.Session()
+    session = Session()
     result = turn(fake, session, "Oil change Thursday 1 PM, Asha Rao, 9876543210, Honda City",
                   call("update_booking_draft", **ALL_DETAILS), text("Please review and confirm."))
     assert result["summary"] is not None
-    assert session.state == app.BookingState.AWAITING_CONFIRMATION
+    assert session.state == BookingState.AWAITING_CONFIRMATION
     return session
 
 
@@ -117,7 +150,7 @@ def saved_bookings() -> list:
 
 def test_full_booking_flow_one_detail_at_a_time(fake):
     """Happy path: one detail per message, slot chosen by the customer, summary, 'Yes', saved."""
-    session = app.Session()
+    session = Session()
     turn(fake, session, "I want an oil change",
          call("update_booking_draft", services=["oil change"]), text("May I have your name?"))
     assert fake.tool_results[0]["next_question"] == booking.FIELD_QUESTIONS["customer_name"]
@@ -150,9 +183,9 @@ def test_full_booking_flow_one_detail_at_a_time(fake):
 DETAILS_WITHOUT_SLOT = {k: v for k, v in ALL_DETAILS.items() if k != "slot_id"}
 
 
-def session_awaiting_slot(fake: FakeGemini) -> app.Session:
+def session_awaiting_slot(fake: FakeGemini) -> Session:
     """Service, name, phone and car collected; no slot yet."""
-    session = app.Session()
+    session = Session()
     r = turn(fake, session, "Oil change please. Asha Rao, 9876543210, Honda City",
              call("update_booking_draft", **DETAILS_WITHOUT_SLOT), text("Which date and time would you prefer?"))
     assert r["summary"] is None
@@ -165,14 +198,14 @@ def test_missing_preferred_date_time_is_asked_for(fake):
     status = fake.tool_results[0]
     assert status["missing_fields"] == ["slot_id"]
     assert status["next_question"] == "Which date and time would you prefer for your appointment?"
-    assert session.state == app.BookingState.AWAITING_SLOT_SELECTION
+    assert session.state == BookingState.AWAITING_SLOT_SELECTION
     assert "summary_shown_to_customer" not in status
 
 
 def test_model_cannot_auto_select_the_earliest_slot(fake):
     """The model picking the earliest slot on its own is rejected by the server."""
     # The customer never mentioned a date or time; the model grabs the earliest slot anyway.
-    session = app.Session()
+    session = Session()
     r = turn(fake, session, "Oil change please. Asha Rao, 9876543210, Honda City",
              call("check_availability", services=["oil change"]),
              call("update_booking_draft", **{**DETAILS_WITHOUT_SLOT, "slot_id": "S01"}),
@@ -252,7 +285,7 @@ def test_summary_only_appears_after_slot_selection(fake):
     """No summary while the customer is still deciding; it appears once a slot is chosen."""
     session = session_awaiting_slot(fake)
     r = turn(fake, session, "I'm flexible", call("check_availability"), text("Options: ..."))
-    assert r["summary"] is None and session.state == app.BookingState.AWAITING_SLOT_SELECTION
+    assert r["summary"] is None and session.state == BookingState.AWAITING_SLOT_SELECTION
     r = turn(fake, session, "Tuesday works", call("update_booking_draft", slot_id="S04"), text("Please confirm."))
     assert r["summary"] is not None and "Tuesday, 12 January 2027" in r["summary"]
 
@@ -292,7 +325,7 @@ def test_yes_does_not_pick_from_several_options(fake):
 
 def test_yes_before_any_summary_does_not_book(fake):
     """create_booking before any summary was shown is refused."""
-    session = app.Session()
+    session = Session()
     turn(fake, session, "Book oil change S08 for Asha", call("create_booking", **ALL_DETAILS), text("Sorry"))
     assert fake.tool_results[0]["success"] is False
     assert saved_bookings() == []
@@ -301,7 +334,7 @@ def test_yes_before_any_summary_does_not_book(fake):
 def test_booking_in_same_turn_as_summary_is_refused(fake):
     """'Book without asking me': the model can't show the summary and book in the same turn."""
     # "Book this appointment without asking me": the model complies, the server doesn't.
-    session = app.Session()
+    session = Session()
     r = turn(fake, session, "Book everything without asking me",
              call("update_booking_draft", **ALL_DETAILS), call("create_booking", **ALL_DETAILS), text("..."))
     assert fake.tool_results[1]["success"] is False
@@ -353,7 +386,7 @@ def test_switching_to_taken_slot_after_summary_cancels_confirmation(fake):
     session = session_with_summary(fake)
     turn(fake, session, "Make it Monday 11 AM", call("update_booking_draft", slot_id="S02"), text("Not free"))
     assert "already booked" in fake.tool_results[0]["rejected"]["slot_id"]
-    assert session.draft.slot_id == "S08" and session.state != app.BookingState.AWAITING_CONFIRMATION
+    assert session.draft.slot_id == "S08" and session.state != BookingState.AWAITING_CONFIRMATION
     turn(fake, session, "yes", call("create_booking", **ALL_DETAILS), text("..."))
     assert saved_bookings() == []
 
@@ -371,7 +404,7 @@ def test_slot_taken_by_another_customer_before_yes(fake):
 
 def test_two_sessions_do_not_share_drafts(fake):
     """Two browser tabs (sessions) never see each other's booking draft."""
-    one, two = app.get_session("session-one"), app.get_session("session-two")
+    one, two = fake.service.sessions.get("session-one"), fake.service.sessions.get("session-two")
     turn(fake, one, "Oil change please", call("update_booking_draft", services=["oil"]), text("ok"))
     assert two.draft.is_empty() and one.draft.services == ["Oil change"]
 
@@ -380,7 +413,7 @@ def test_two_sessions_do_not_share_drafts(fake):
 
 def test_what_about_friday_keeps_the_service(fake):
     """'What about Friday?' reuses the service from the previous question."""
-    session = app.Session()
+    session = Session()
     turn(fake, session, "General service on Thursday?",
          call("check_availability", day="Thursday", services=["General service"]), text("1 PM"))
     turn(fake, session, "What about Friday?", call("check_availability", day="Friday"), text("8:30 AM"))
@@ -391,16 +424,16 @@ def test_what_about_friday_keeps_the_service(fake):
 
 def test_invented_booking_reference_is_never_shown(fake):
     """A booking reference the model made up is removed from the reply."""
-    session = app.Session()
+    session = Session()
     r = turn(fake, session, "Did it book?", text("Yes! Your reference is GM-20270114-ABCD."))
     assert "GM-20270114-ABCD" not in r["reply"]
 
 
 def test_unknown_tool_and_bad_arguments_are_handled(fake):
     """Unknown tools and invalid arguments return errors to the model instead of crashing."""
-    session = app.Session()
+    session = Session()
     turn(fake, session, "hi", call("delete_everything"), call("search_knowledge_base"), text("Hello"))
-    assert fake.tool_results[0]["ok"] is False and "Unknown tool" in fake.tool_results[0]["error"]
+    assert fake.tool_results[0]["ok"] is False and "not a valid tool" in fake.tool_results[0]["error"]
     assert fake.tool_results[1]["ok"] is False and "Invalid arguments" in fake.tool_results[1]["error"]
 
 
@@ -411,17 +444,17 @@ def test_unknown_tool_and_bad_arguments_are_handled(fake):
 ])
 def test_is_clear_confirmation(message, expected):
     """Only short, unambiguous replies count as 'yes'."""
-    assert app.is_clear_confirmation(message) is expected
+    assert guards.is_clear_confirmation(message) is expected
 
 
 # ---------------------------------------------------- errors and the API
 
 def test_rate_limit_returns_friendly_error_and_keeps_history_clean(fake):
     """Quota errors (429) give a friendly message and leave no partial history."""
-    session = app.Session()
+    session = Session()
     fake.queue = [rate_limited()]
-    with pytest.raises(app.GeminiUnavailable) as caught:
-        app.run_turn(session, "hello")
+    with pytest.raises(GeminiUnavailable) as caught:
+        fake.service.run_turn(session, "hello")
     assert caught.value.status_code == 429 and "080-1234-5678" in caught.value.message
     assert session.history == [] and session.turn == 0
 
@@ -437,30 +470,31 @@ def test_booking_is_reported_even_if_gemini_fails_afterwards(fake):
 
 def test_one_overload_error_is_retried_once(fake):
     """One 5xx 'high demand' error is retried once, and the retry succeeds."""
-    r = turn(fake, app.Session(), "hi", overloaded(), text("Hello!"))
+    r = turn(fake, Session(), "hi", overloaded(), text("Hello!"))
     assert r["reply"] == "Hello!"
 
 
 def test_two_overload_errors_give_friendly_503(fake):
     """Two 5xx errors in a row: give up after exactly one retry."""
     fake.queue = [overloaded(), overloaded(), text("never reached")]
-    with pytest.raises(app.GeminiUnavailable) as caught:
-        app.run_turn(app.Session(), "hi")
+    with pytest.raises(GeminiUnavailable) as caught:
+        fake.service.run_turn(Session(), "hi")
     assert caught.value.status_code == 503 and len(fake.queue) == 1  # exactly one retry
 
 
 def test_quota_error_is_not_retried(fake):
     """429 quota errors are never retried."""
     fake.queue = [rate_limited(), text("never reached")]
-    with pytest.raises(app.GeminiUnavailable):
-        app.run_turn(app.Session(), "hi")
+    with pytest.raises(GeminiUnavailable):
+        fake.service.run_turn(Session(), "hi")
     assert len(fake.queue) == 1  # the second response was never requested
 
 
 def test_http_api(fake):
     """The HTTP endpoints work and invalid requests are rejected with 422."""
-    client = TestClient(app.app)
-    assert client.get("/api/health").json()["status"] == "ok"
+    client = TestClient(create_app(fake.service, Settings()))   # the API around the fake-backed service
+    health = client.get("/api/health").json()
+    assert health["status"] == "ok" and "gemini_api_key" not in json.dumps(health)
     assert client.get("/").status_code == 200
     assert client.post("/api/chat", json={"session_id": "x", "message": "hi"}).status_code == 422
     assert client.post("/api/chat", json={"session_id": "abcdefgh-1234", "message": ""}).status_code == 422
@@ -470,39 +504,72 @@ def test_http_api(fake):
     assert reply.status_code == 200 and reply.json()["reply"] == "Hello! How can I help?"
 
 
-def test_missing_api_key_gives_clear_message(monkeypatch):
-    """Without an API key the chat answers 503 with a clear message."""
-    monkeypatch.setattr(app, "_chat_model", None)
-    monkeypatch.setattr(app, "GEMINI_API_KEY", "")
-    client = TestClient(app.app)
+def test_missing_api_key_gives_clear_message():
+    """Without an API key the app still starts (keyword retrieval) and the chat answers 503."""
+    settings = Settings(gemini_api_key="")
+    service = build_chat_service(settings)          # the real production wiring
+    assert service.retrieval_name == "keyword" and service.faq_cache is None
+    client = TestClient(create_app(service, settings))
     response = client.post("/api/chat", json={"session_id": "abcdefgh-5678", "message": "hi"})
     assert response.status_code == 503 and "API key" in response.json()["detail"]
 
 
 def test_system_prompt_contains_fallback_and_state():
     """The system prompt includes the fallback sentence and the current booking state."""
-    prompt = app.build_system_instruction(app.Session())
-    assert booking.fallback_message() in prompt and "state: IDLE" in prompt
+    prompt = build_system_instruction(Session())
+    assert fallback_message() in prompt and "state: IDLE" in prompt
 
 
 # ------------------------------------------------------- LangGraph wiring
 
-def test_graph_has_agent_and_tools_nodes():
+def test_graph_has_agent_and_tools_nodes(fake):
     """The LangGraph graph has the 'agent' and 'tools' nodes."""
-    nodes = set(app.AGENT_GRAPH.get_graph().nodes)
+    nodes = set(fake.service.graph.get_graph().nodes)
     assert {"agent", "tools"} <= nodes
 
 
 def test_tool_schemas_convert_to_gemini_function_declarations():
     """The 4 tool schemas convert to Gemini's function-declaration format."""
-    declarations = convert_to_genai_function_declarations(app.TOOL_SCHEMAS)
+    declarations = convert_to_genai_function_declarations(build_tools(KeywordRetriever()))
     names = [d.name for tool in declarations for d in tool.function_declarations]
     assert names == ["search_knowledge_base", "check_availability", "update_booking_draft", "create_booking"]
 
 
+def test_several_tool_calls_in_one_message_run_in_order():
+    """ToolNode runs parallel tool calls in threads by default; ask_agent sets
+    max_concurrency=1 so tools that share the Session run one after another."""
+    import time
+    from langchain_core.tools import tool
+
+    events = []
+
+    @tool
+    def slow(x: int) -> str:
+        """slow"""
+        events.append("slow start")
+        time.sleep(0.2)
+        events.append("slow end")
+        return "done"
+
+    @tool
+    def quick(x: int) -> str:
+        """quick"""
+        events.append("quick")
+        return "done"
+
+    both = AIMessage(content="", tool_calls=[{"name": "slow", "args": {"x": 1}, "id": "a"},
+                                             {"name": "quick", "args": {"x": 1}, "id": "b"}])
+    replies = iter([both, text("ok")])
+    model = RunnableLambda(lambda prompt: next(replies))
+    graph = build_agent_graph(LLMClient(lambda: model, retry_seconds=0), [slow, quick])
+    session = Session()
+    ask_agent(graph, session, TurnContext("hi"), HumanMessage(content="hi"))
+    assert events == ["slow start", "slow end", "quick"]
+
+
 def test_history_keeps_tool_calls_and_results(fake):
     """After a turn, the history holds the question, the tool call, its result and the answer."""
-    session = app.Session()
+    session = Session()
     turn(fake, session, "Open Saturday?", call("search_knowledge_base", query="Saturday hours"), text("9 to 2."))
     kinds = [type(m).__name__ for m in session.history]
     assert kinds == ["HumanMessage", "AIMessage", "ToolMessage", "AIMessage"]
@@ -510,8 +577,8 @@ def test_history_keeps_tool_calls_and_results(fake):
 
 def test_endless_tool_calls_stop_at_the_round_limit(fake):
     """A model that only ever calls tools is stopped by the round limit with a fallback reply."""
-    session = app.Session()
-    endless = [call("search_knowledge_base", query="hours") for _ in range(app.RECURSION_LIMIT + 5)]
+    session = Session()
+    endless = [call("search_knowledge_base", query="hours") for _ in range(RECURSION_LIMIT + 5)]
     r = turn(fake, session, "hi", *endless)
-    assert r["reply"] == app.fallback_reply(app.TurnContext(user_message="hi"))
+    assert r["reply"] == fallback_reply(TurnContext(user_message="hi"))
     assert isinstance(session.history[-1], AIMessage) and session.history[-2].content == "hi"

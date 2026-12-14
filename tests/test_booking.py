@@ -1,4 +1,4 @@
-"""Tests for availability, validation, drafts and persistence (booking.py).
+"""Tests for availability, validation, drafts and persistence (greenfield/booking).
 
 They use the real starter slots (copied into a temp folder by conftest.py),
 so slot ids refer to starter_data/slots.json:
@@ -12,7 +12,7 @@ from datetime import datetime
 
 import pytest
 
-import booking
+from greenfield import booking
 from conftest import NOW
 
 

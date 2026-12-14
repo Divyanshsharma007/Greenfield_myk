@@ -1,61 +1,130 @@
-# Greenfield Motors – Service Booking Chatbot
+# Greenfield Motors – Service Booking Chatbot (RAG)
 
-A chatbot for the service department of a fictional car dealership, **Greenfield Motors**. It answers customer questions **only** from the dealership's knowledge base, checks real appointment availability, and books appointments through Gemini **function calling**. A server-side state machine makes sure nothing is booked without the customer's explicit "yes".
+A chatbot for the service department of a fictional car dealership, **Greenfield Motors**. It answers customer questions **only** from the dealership's knowledge base using **Retrieval-Augmented Generation** (FAISS vector search + MMR re-ranking), answers repeated questions instantly from a **semantic FAQ cache**, checks real appointment availability, and books appointments through Gemini **function calling**. A server-side state machine makes sure nothing is booked without the customer's explicit "yes".
 
-> Design goal: a **reliable, honest** bot. Gemini handles the conversation. Every fact, slot and booking decision comes from deterministic Python.
+> Design goal: a **reliable, honest** bot. Gemini handles the conversation. Every fact comes from retrieved knowledge-base passages, and every slot and booking decision comes from deterministic Python.
 
 ---
 
 ## 1. Features
 
-- **Grounded Q&A:** hours, prices, durations, loaners, cancellation and other policies come from `knowledge_base.md`. When the KB doesn't cover a question, the bot says so and gives the dealership's phone number.
+- **RAG Q&A:** questions about hours, prices, loaners, cancellation and other policies are answered from passages retrieved out of `knowledge_base.md` with a FAISS vector database and MMR. When the KB doesn't cover a question, the bot says so and gives the dealership's phone number.
+- **Semantic FAQ cache:** a question that *means* the same as one answered before ("Can I pay with UPI?" ≈ "Do you accept UPI?") is answered instantly without calling the LLM. Safety rules prevent wrong hits, such as Saturday's hours being given for Sunday.
 - **Availability:** earliest slot, filters by date, weekday or morning/afternoon, and filtering by the duration of the chosen services ("General service can't end after closing time").
-- **Booking:** collects name, phone, car make and model, services and slot, one question at a time. It shows a summary, requires an explicit "yes", saves to `data/bookings.json`, marks the slot as taken and returns a reference such as `GM-20270114-7KQ3`.
+- **Booking:** collects name, phone, car make and model, services and the customer's preferred slot, one question at a time. It shows a summary, requires an explicit "yes", saves to `data/bookings.json`, marks the slot as taken and returns a reference such as `GM-20270114-7KQ3`.
 - **Conversation handling:** remembers context ("What about Friday?"), handles corrections ("Actually, make it 3:30 PM") without losing other details, and declines off-topic requests.
-- **Safety:** prompt-injection attempts can't skip confirmation, change prices or book taken slots, because the server enforces the rules, not just the prompt.
-- **Simple web UI:** HTML, CSS and vanilla JavaScript, with a summary card and a "Booking confirmed" card.
+- **Safety:** prompt injection can't skip confirmation, change prices or book taken slots, because the server enforces the rules, not just the prompt.
+- **Resilience:** if the embedding API fails (quota, network), retrieval falls back to keyword search; if Gemini is overloaded, one retry; without an API key the app still starts.
+- **Simple web UI:** HTML, CSS and vanilla JavaScript, with a summary card, a "Booking confirmed" card and a "⚡ Instant answer from FAQ cache" note.
 
 ## 2. Technology stack
 
 | Layer | Choice |
 |---|---|
 | Backend | Python 3.11+, FastAPI, Pydantic |
-| LLM | Google Gemini (default `gemini-3.5-flash-lite`; `gemini-2.5-flash` is no longer available to new API keys) via LangChain's `ChatGoogleGenerativeAI`, native function calling (`bind_tools`) |
-| Agent orchestration | LangGraph `StateGraph` (an `agent` node and a `tools` node) |
+| LLM | Google Gemini (default `gemini-3.5-flash-lite`) via LangChain `ChatGoogleGenerativeAI`, native function calling (`bind_tools`) |
+| Agent orchestration | LangGraph `StateGraph`: an `agent` node (`ChatPromptTemplate \| model`) and the prebuilt `ToolNode` + `tools_condition` |
+| Embeddings | Gemini `gemini-embedding-001` (768 dims) via LangChain `GoogleGenerativeAIEmbeddings`; offline `HashingEmbeddings` as an alternative |
+| Vector database | **FAISS** through LangChain's `FAISS` vector store (`faiss-cpu`, exact inner product on L2-normalised vectors = cosine), persisted with `save_local` under `data/vector_index/` |
+| Re-ranking | **MMR** (Maximal Marginal Relevance) with LangChain's `max_marginal_relevance_search_with_score_by_vector` |
+| Cache | Semantic FAQ cache on a second LangChain FAISS store (filtered similarity search, TTL + LRU) |
 | Frontend | HTML5, CSS3, vanilla JavaScript (Fetch API) |
 | Storage | JSON files, `filelock` for cross-process locking |
-| Tests | pytest (120 automated tests) + `tests/conversations.md` |
+| Tests | pytest (**165 automated tests**, no API key needed) + `tests/conversations.md` (32 conversations) |
 
-No vector DB and no frontend framework. LangChain and LangGraph run the model and the agent loop only; every business rule is plain Python.
+### LangChain / LangGraph building blocks
+
+LangChain is used wherever it offers a fitting component:
+
+| Job | LangChain / LangGraph component | Where |
+|---|---|---|
+| Split the KB into `## ` sections | `MarkdownHeaderTextSplitter` → `Document`s | `knowledge/kb_loader.py` |
+| Split long sections into chunks | `RecursiveCharacterTextSplitter` (paragraph → line → word) | `rag/chunking.py` |
+| Embeddings | `GoogleGenerativeAIEmbeddings`; offline `HashingEmbeddings` implements the `Embeddings` interface | `rag/embeddings.py` |
+| Vector database, save/load | `langchain_community.vectorstores.FAISS` (`from_documents`, `save_local`, `load_local`) | `rag/vector_store.py`, `rag/indexing.py` |
+| Similarity threshold + MMR | `similarity_search_with_score_by_vector(score_threshold=…)`, `max_marginal_relevance_search_with_score_by_vector` | `rag/retrievers.py` |
+| Retrievers | `BaseRetriever` subclasses (`VectorRetriever`, `KeywordRetriever`) | `rag/retrievers.py` |
+| Fallback to keyword search | `Runnable.with_fallbacks([...])` | `container.py` |
+| Semantic FAQ cache | FAISS store: `from_embeddings`, `add_embeddings`, `delete`, metadata `filter` | `rag/semantic_cache.py` |
+| Tools | `StructuredTool.from_function` with Pydantic `args_schema`; `RunnableConfig` injection for the session | `agent/tools.py` |
+| Prompt | `ChatPromptTemplate` + `MessagesPlaceholder` | `agent/prompts.py` |
+| Chat model | `ChatGoogleGenerativeAI.bind_tools(tools)` | `agent/llm.py` |
+| One retry on 5xx | `Runnable.with_retry(retry_if_exception_type=(ServerError,), stop_after_attempt=2)` | `agent/llm.py` |
+| Agent loop | `StateGraph(MessagesState)`, prebuilt `ToolNode(handle_tool_errors=…)`, `tools_condition` | `agent/graph.py` |
+| History limit | `trim_messages(strategy="last", start_on="human")` | `agent/chat_service.py` |
+| Error types | `ModelRateLimitError`, `ModelNotFoundError` (provider-neutral) | `agent/llm.py` |
+
+**Kept as plain Python on purpose:** booking rules, slot validation and the confirmation guards (must be deterministic and testable, no model involved); the keyword scorer (LangChain's `BM25Retriever` always returns its top *k*, even for "What's the weather?", so it can't say "not covered"); FastAPI routes; session storage (`InMemoryChatMessageHistory` is deprecated in LangChain 1.x, and a LangGraph checkpointer would keep half-finished tool calls after a failed Gemini call; our history is replaced only when a turn completes).
+
+**Notes:**
+- `langchain-community` (which provides the FAISS store) is marked "being sunset" by its maintainers. Its import notice is hidden in `rag/vector_store.py`. A standalone `langchain-faiss` package exists, but its publisher couldn't be verified, so it isn't used.
+- `FAISS.load_local` needs `allow_dangerous_deserialization=True` because the docstore is a pickle file. That's acceptable here because the file is written by this app into its own `data/` folder and never comes from outside.
+- `ToolNode` runs several tool calls from one model reply in parallel threads by default. The graph is invoked with `max_concurrency=1`, so tools that share the customer's session run one after another, in order (covered by a test).
 
 ## 3. Project structure
 
 ```
 greenfield-motors/
-├── app.py                  FastAPI server, Gemini client, tool loop, state machine, confirmation guard
-├── booking.py              All business logic: KB search, availability, validation, drafts, persistence
-├── static/
-│   ├── index.html          Chat page
-│   ├── style.css           Light theme, dark-green accent, responsive
-│   └── script.js           Sends messages to /api/chat, renders replies/cards
-├── starter_data/           Supplied data – NEVER modified by the app
+├── app.py                        Entry point: `uvicorn app:app` (logging + create_app)
+├── greenfield/                   The application package
+│   ├── config.py                 File paths + Settings (all tunables, read from .env)
+│   ├── container.py              Composition root: builds and wires all objects
+│   ├── common/
+│   │   └── files.py              Atomic JSON/bytes writes (shared)
+│   ├── knowledge/
+│   │   └── kb_loader.py          knowledge_base.md → section Documents (MarkdownHeaderTextSplitter); phone; fallback
+│   ├── booking/                  Business rules – no AI code
+│   │   ├── catalogue.py          Services, prices, durations, opening hours (parsed from KB)
+│   │   ├── storage.py            data/ files, FileLock, crash repair
+│   │   ├── availability.py       Slot rules; "does the message mention this slot?"
+│   │   ├── validation.py         Name / phone / car validators
+│   │   ├── draft.py              BookingDraft + apply_draft_updates
+│   │   ├── summary.py            The summary text the customer confirms
+│   │   ├── creation.py           create_booking (the only writer of bookings)
+│   │   └── formatting.py         Time / duration / ₹ formatting
+│   ├── rag/                      Retrieval-Augmented Generation
+│   │   ├── chunking.py           Structure-aware chunking (RecursiveCharacterTextSplitter)
+│   │   ├── embeddings.py         Embeddings factory (Gemini / offline hashing)
+│   │   ├── vector_store.py       LangChain FAISS store: cosine config, build, save, load
+│   │   ├── indexing.py           Load-or-build the index; auto-rebuild when the KB changes
+│   │   ├── retrievers.py         VectorRetriever (threshold + MMR), KeywordRetriever (BaseRetriever)
+│   │   ├── semantic_cache.py     Semantic FAQ cache (FAISS store + TTL/LRU)
+│   │   └── text.py               Tokeniser + stopwords for the non-neural paths
+│   ├── agent/                    LangChain + LangGraph agent
+│   │   ├── session.py            Session, TurnContext, SessionStore, state machine
+│   │   ├── guards.py             Slot-choice, "yes" and booking guards (deterministic)
+│   │   ├── tools.py              4 StructuredTools + ToolNode error handler
+│   │   ├── prompts.py            ChatPromptTemplate (rules + live booking state)
+│   │   ├── llm.py                Gemini chat model, .with_retry on 5xx, friendly errors
+│   │   ├── graph.py              LangGraph agent ⇄ ToolNode loop
+│   │   ├── replies.py            Fallback replies, invented-reference filter
+│   │   ├── faq_policy.py         When the FAQ cache may be read / written
+│   │   └── chat_service.py       One message end to end: cache → agent → cache
+│   └── api/
+│       ├── schemas.py            ChatRequest / ChatResponse
+│       └── routes.py             create_app(): FastAPI endpoints
+├── static/                       index.html, style.css, script.js
+├── starter_data/                 Supplied data – NEVER modified by the app
 │   ├── knowledge_base.md
 │   └── slots.json
-├── data/                   Runtime data (created automatically, git-ignored)
-│   ├── slots.json          Working copy of the schedule; booked slots are marked here
-│   └── bookings.json       Confirmed bookings
+├── data/                         Runtime data (created automatically, git-ignored)
+│   ├── slots.json                Working copy of the schedule
+│   ├── bookings.json             Confirmed bookings
+│   └── vector_index/             index.faiss + index.pkl + manifest.json (rebuildable cache)
 ├── tests/
-│   ├── conftest.py         Points every test at a temporary data folder
-│   ├── test_knowledge.py   KB parsing + retrieval
-│   ├── test_booking.py     Availability, validation, drafts, persistence, double booking
-│   ├── test_app.py         LangGraph agent + confirmation guards with a scripted fake model
-│   └── conversations.md    29 documented conversation tests
+│   ├── conftest.py               Points every test at a temporary data folder
+│   ├── test_knowledge.py         KB parsing, catalogue, keyword retrieval
+│   ├── test_booking.py           Availability, validation, drafts, persistence, double booking
+│   ├── test_rag.py               Chunking, MMR, FAISS, index persistence, retrievers
+│   ├── test_semantic_cache.py    Cache behaviour, cache policy, cache inside the chat service
+│   ├── test_agent.py             LangGraph agent + guards + API with a scripted fake model
+│   └── conversations.md          32 documented conversation tests
 ├── .env.example
 ├── requirements.txt
 └── README.md
 ```
 
-Two files beyond the requested layout: `tests/conftest.py` (standard pytest location for the shared temp-data fixture) and `tests/test_app.py` (needed to test the confirmation rules end to end).
+Dependencies point one way only: `api → agent → (rag, booking) → knowledge → config`. Nothing in `booking/` or `rag/` knows that an LLM or a web server exists.
 
 ## 4. Architecture
 
@@ -63,80 +132,120 @@ Two files beyond the requested layout: `tests/conftest.py` (standard pytest loca
  Browser (static/script.js)
      │  POST /api/chat {session_id, message}
      ▼
- FastAPI  app.chat()  ── per-session lock
-     │
+ api/routes.py  chat()                      HTTP only
      ▼
- run_turn()  ── session: history, BookingDraft, BookingState, turn counter
+ agent/chat_service.py  ChatService.handle()   per-session lock
      │
-     ▼
- ask_agent()  ── runs the LangGraph graph (state = list of messages)
+     ├─① FAQ cache  (faq_policy allows? → embed question → SemanticCache.lookup)
+     │       hit ──► reply instantly, cached=true  (no LLM call)
      │
+     ├─② LangGraph agent  (agent/graph.py)
+     │     [agent node] ── ChatPromptTemplate (rules + booking state) | Gemini.bind_tools(4 tools)
+     │         │ tool_calls                          ▲
+     │         ▼                                     │ ToolMessages
+     │     [tools node] ── prebuilt ToolNode: validate args, run tool, errors → message
+     │         ├─ search_knowledge_base ─► retriever.invoke ─► FAISS + MMR  (RAG)
+     │         ├─ check_availability ────► booking.find_available_slots()
+     │         ├─ update_booking_draft ──► guards.customer_chose_slot → booking.apply_draft_updates
+     │         └─ create_booking ────────► guards.guard_create_booking → booking.create_booking
+     │                                       (file lock, reload, re-check, atomic writes)
+     ├─③ safety net: remove invented booking references
+     └─④ store answer in FAQ cache (only pure, first-message, impersonal KB answers)
      ▼
- [agent node]  ◄───────────────────────────────┐
-     │ ChatGoogleGenerativeAI.bind_tools(4 tools)│
-     │ system prompt + CURRENT BOOKING STATE     │
-     ▼                                           │
- route_after_agent: text ─► END ─► reply         │
-                    tool_calls ─► [tools node]   │
-     │                                           │
-     ▼                                           │
- run_tool()  ── Pydantic validates arguments     │
-     ├─ search_knowledge_base ─► booking.search_knowledge_base()
-     ├─ check_availability ────► booking.find_available_slots()
-     ├─ update_booking_draft ──► booking.apply_draft_updates() ─► maybe show summary
-     └─ create_booking ────────► guard_create_booking() ─► booking.create_booking()
-                                          (file lock, reload, re-check, atomic write)
-     │                                         │
-     └── ToolMessage(s) back to the agent node ──┘   (max 6 rounds per message)
+ {reply, state, summary, booking, cached}
 ```
 
-The response to the browser is `{reply, state, summary, booking}`. The **summary** and **booking** fields come from Python, not from the model's text, so what the customer sees on the cards is always accurate.
+The **summary** and **booking** fields come from Python, not from the model's text, so the cards always show real data.
 
-## 5. How Gemini decides when to call a tool
+## 5. RAG pipeline (retrieval-augmented generation)
 
-Gemini receives 4 tool schemas (name, description, JSON schema) and a system prompt that sets rules such as "before answering any factual question about the dealership, call `search_knowledge_base`" and "for any question about free slots, call `check_availability`". With **native function calling**, Gemini answers with a structured `function_call` instead of text when it judges a tool is needed.
+```
+knowledge_base.md ─► chunking ─► embeddings ─► FAISS index (saved in data/vector_index/)
+                                                   │
+question ─► search_knowledge_base(query) ─► embed query ─► FAISS top fetch_k=8
+                                                   ─► drop score < 0.60 ─► MMR picks top_k=3
+                                                   ─► passages + "answer ONLY from these" ─► Gemini
+```
 
-**LangChain** provides the model: `ChatGoogleGenerativeAI(...).bind_tools(TOOL_SCHEMAS)`. Each schema is generated from the same Pydantic model that later validates the arguments (`tool_schema()` → `convert_to_openai_tool`), so the description Gemini sees and the validation can't drift apart.
+1. **Chunking** (`knowledge/kb_loader.py`, `rag/chunking.py`): structure-aware, with two LangChain splitters. `MarkdownHeaderTextSplitter` cuts at every `## ` heading, so each chunk belongs to one section and is embedded with its title ("Loaner Cars\n…"). `RecursiveCharacterTextSplitter` splits a section only when it is longer than 800 characters, at paragraph breaks first, then lines; tables are never cut. With today's small KB this gives 8 chunks, one per section; the rules matter once longer policies are added.
+2. **Embeddings** (`rag/embeddings.py`): `gemini-embedding-001`, 768 dimensions. Gemini optimises vectors per *task type*: chunks are embedded as `RETRIEVAL_DOCUMENT`, questions as `RETRIEVAL_QUERY`.
+3. **Vector database** (`rag/vector_store.py`): LangChain's `FAISS` store with `DistanceStrategy.MAX_INNER_PRODUCT` and `normalize_L2=True` (an exact `IndexFlatIP`). Vectors are normalised to length 1, so the inner product is the cosine similarity. "Flat" = exact search, which is right for tens of chunks (IVF/HNSW approximate indexes only pay off at hundreds of thousands).
+4. **Persistence** (`rag/indexing.py`): the store is saved with `save_local`, plus a manifest (KB SHA-256 hash, embedding model, chunker version). On start-up it is loaded from disk, so the KB is **not** re-embedded. If `knowledge_base.md` is edited, its hash changes and the index rebuilds automatically, without a restart.
+5. **Relevance floor**: `similarity_search_with_score_by_vector(score_threshold=0.60)` drops weak chunks *before* MMR (otherwise MMR could prefer a "diverse" but off-topic chunk). Calibrated on this KB: answerable questions scored 0.61–0.76; clearly off-topic ones (weather, cricket, poems) 0.55–0.59 and retrieve nothing.
+6. **MMR** (`rag/retrievers.py`, LangChain's `max_marginal_relevance_search_with_score_by_vector`): from the relevant candidates, picks results one at a time maximising `λ·relevance − (1−λ)·similarity to already-picked`, with λ = 0.7. This prefers a chunk that adds new information over a near-duplicate, e.g. "Can I get a loaner for an oil change?" gets both *Loaner Cars* and *Services & Pricing*.
+7. **Grounded generation**: the tool returns the passages plus "Answer ONLY with facts written in these sections; otherwise reply with: *I don't have that information in our dealership knowledge base. Please contact Greenfield Motors at 080-1234-5678 for confirmation.*" The system prompt repeats it.
 
-**LangGraph** runs the loop as a small graph (`build_agent_graph()` in `app.py`):
+**Two layers against hallucination.** Near-domain questions the KB doesn't answer ("Do you paint cars?", ~0.61–0.63) pass the 0.60 floor, because no threshold separates them cleanly from real questions. The second layer, the grounding instruction, handles them: live, "Do you paint cars?" got exactly the fallback sentence.
+
+**Fallback retrieval.** `container.py` builds `VectorRetriever(...).with_fallbacks([KeywordRetriever()])`: only if the vector retriever *raises* (embedding quota, network) does LangChain switch to `KeywordRetriever` (heading/synonym keyword overlap). An empty result is a valid answer ("not covered") and is not sent to the backup.
+
+Prices, durations and opening hours used **by the booking logic** are parsed directly from the same file (`booking/catalogue.py`): calculations need exact numbers, not retrieved text.
+
+## 6. Semantic FAQ cache
+
+`rag/semantic_cache.py` stores *(question embedding, answer)* pairs. A new question is embedded and compared with the stored ones; a close match returns the stored answer immediately (live: ~0.4 s instead of 2–4 s, and no LLM quota used).
+
+**Embedding task type.** The cache compares question with question, so it uses Gemini's `SEMANTIC_SIMILARITY` task type (its own embedding instance). Measured on this domain:
+
+| Pair | Similarity |
+|---|---|
+| "How much is an oil change?" / "What does an oil change cost?" | 0.995 |
+| "What time do you open on Saturday?" / "When do you open on Saturdays?" | 0.981 |
+| "Do you accept UPI?" / "Can I pay with UPI?" | 0.961 |
+| "How much is an oil change?" / "How long does an oil change take?" *(different answer!)* | 0.925 |
+| "What are your Saturday hours?" / "Are you open on Sunday?" *(different answer!)* | 0.924 |
+
+**Safety rules for a hit (both required):**
+1. similarity ≥ **0.95**, above the hardest "different question" pair (0.925). A missed paraphrase only costs one normal answer; a wrong hit would be a wrong answer, so the threshold errs on the side of missing.
+2. identical **key terms**: weekdays, service names and numbers in both questions (`faq_policy.key_terms`). "Saturday" vs "Sunday" can never match.
+
+**When the cache is used (`agent/faq_policy.py`):**
+- *Read* only when no booking is in progress (so "yes" or "the 1 PM one" never hits a cached answer) and the message is a general question: short, no personal data (phone numbers, e-mail, "my name is", "I'm …"), no booking/availability words, no relative dates ("today", "tomorrow").
+- *Write* only when, in addition, it was the **first** message of the conversation (the answer can't depend on context or mention the customer), the agent used **only** `search_knowledge_base` (never availability, which changes), and no summary or booking was produced.
+- Entries expire after 24 h, the least recently used is evicted beyond 200 entries, and the whole cache is emptied when the KB file changes.
+- If embedding fails, the cache is skipped and the agent answers normally.
+
+How it is stored: a second LangChain FAISS store (`from_embeddings` on the first entry, then `add_embeddings`). Each entry's metadata holds the answer and its key terms, and the lookup is a `similarity_search_with_score_by_vector` with a metadata `filter` on identical key terms. An `OrderedDict` alongside tracks age and recency; expired or evicted entries are removed with `store.delete(ids)`.
+
+## 7. SOLID principles in this code
+
+| Principle | Where |
+|---|---|
+| **S**ingle responsibility | One job per module: `storage.py` only reads/writes files, `availability.py` only slot rules, `retrievers.py` only retrieval, `faq_policy.py` only *when* to cache, `semantic_cache.py` only *how*, `routes.py` only HTTP. |
+| **O**pen/closed | New tool = one function + one `make_tool(...)` line in `build_tools()`; the graph, `ToolNode` and schema code don't change. New retriever or embedding provider = new class; callers don't change. |
+| **L**iskov substitution | Any LangChain retriever/`Runnable` (FAISS+MMR, keyword, `.with_fallbacks` chain, test fakes) and any LangChain `Embeddings` (Gemini, hashing) can be swapped without changing the code that uses them; tests exercise this. |
+| **I**nterface segregation | Small interfaces: the search tool needs only `retriever.invoke(query)`; the cache needs only `embed_query`; the graph needs only a `Runnable` model. |
+| **D**ependency inversion | `ChatService`, the graph and the search tool receive their collaborators (model client, tools, retriever, cache, policy) through constructors. Concrete classes are chosen in one place, `container.py`. Tests run the **real** graph, guards and tools around a fake model. |
+
+Kept deliberately simple: the booking rules are plain functions (behind a small facade, `greenfield.booking`) rather than classes, because they hold no state of their own and are easier to read that way.
+
+## 8. How Gemini decides when to call a tool
+
+Gemini receives 4 tool schemas (name, description, JSON schema) and a system prompt with rules such as "before answering any factual question about the dealership, call `search_knowledge_base`". With **native function calling**, Gemini answers with a structured tool call instead of text when it judges a tool is needed. Each tool is a LangChain `StructuredTool` whose `args_schema` is a Pydantic model: `bind_tools` turns it into Gemini's schema, and the same model validates the arguments, so they can't drift apart.
+
+**LangGraph** runs the loop (`agent/graph.py`):
 
 ```
 START ─► agent ──tool_calls?──► tools ─► agent ─► … ─► END
                └──plain text──► END
 ```
 
-1. **`agent_node`** sends `[SystemMessage(rules + booking state), *history]` to Gemini and gets back an `AIMessage`.
-2. **`route_after_agent`** goes to `tools` if that message has `tool_calls`, and otherwise ends the turn.
-3. **`tools_node`** runs each call through `run_tool()`, which executes the **real Python function** and returns the results as `ToolMessage`s. The graph then goes back to `agent`.
-4. `recursion_limit` caps a turn at 6 tool rounds. If it's hit, the customer gets a safe fallback reply.
-
-I wrote `tools_node` myself instead of using LangGraph's prebuilt `ToolNode` because the tools need the customer's `Session` (draft, state machine) and must pass the server-side guards. The session is passed into the graph through the run config (`config["configurable"]`). This keeps Python between "the model wants to book" and "a booking happens".
-
-Every request also carries a **CURRENT BOOKING STATE** block, written by the server: state, collected fields, missing fields and the next question. This keeps the model's view in sync with the real draft.
+1. **`agent` node** runs `AGENT_PROMPT | model`: the `ChatPromptTemplate` is filled with the rules, today's date and the live booking state, followed by the history (`MessagesPlaceholder`).
+2. **`tools_condition`** (prebuilt) goes to `tools` if the reply has `tool_calls`, otherwise ends the turn.
+3. **`tools`** is the prebuilt `ToolNode`. It validates arguments, runs each tool and returns `ToolMessage`s. Invalid arguments or a crash become a JSON error message for the model (`handle_tool_errors`).
+4. The customer's `Session` and `TurnContext` travel in the run config (`config["configurable"]`). `ToolNode` passes that config to every tool function that declares a `config: RunnableConfig` parameter, which is hidden from the model. So the tools still use the state machine and the server-side guards.
+5. `recursion_limit` caps a turn at 6 tool rounds; then the customer gets a safe fallback reply.
 
 | Tool | Purpose | Writes data? |
 |---|---|---|
-| `search_knowledge_base(query)` | Returns the relevant KB sections, or `found: false` plus the fallback text | No |
-| `check_availability(date?, day?, daypart?, services?)` | Real available slots, earliest first, plus excluded slots with reasons | No |
+| `search_knowledge_base(query)` | RAG: relevant KB passages (FAISS + MMR) with relevance scores, or `found: false` + fallback text | No |
+| `check_availability(date?, day?, daypart?, services?, time?)` | Real available slots, earliest first, plus excluded slots with reasons; checks an exact preferred time | No |
 | `update_booking_draft(any fields)` | Validates and stores details; reports what's missing; shows the summary when complete | Session memory only |
 | `create_booking(all fields)` | Books, **only if the server guard allows it** | `bookings.json`, `slots.json` |
 
-`check_availability` takes a `services` **list** (the brief said `service`) so that multi-service bookings filter by total duration. `update_booking_draft` is a fourth tool. It gives the model a structured way to record details, so Python can validate each field as it arrives.
+## 9. Conversation state management
 
-## 6. Knowledge retrieval
-
-The KB is about 40 lines in 8 topics, so a RAG pipeline with embeddings would add cost, dependencies and non-determinism for no benefit. Instead:
-
-1. `parse_kb_sections()` splits the Markdown at every `## ` heading. Each section is one topic.
-2. `search_knowledge_base()` tokenises the question (dropping stopwords) and scores each section by word overlap. Heading words and a small synonym list count 3 points (e.g. "open" → Hours, "cost" → Services & Pricing, "UPI" → Payment). Body words count 1 point.
-3. Up to 3 matching sections are returned, with an instruction to answer only from them. If none match, the tool returns `found: false` and the exact fallback:
-   > I don't have that information in our dealership knowledge base. Please contact Greenfield Motors at 080-1234-5678 for confirmation.
-
-Only retrieved sections reach Gemini. The full KB is never put in the prompt. Prices, durations and opening hours used **by the Python logic** are parsed from the same file (`get_services()`, `get_opening_hours()`), so nothing is hardcoded twice.
-
-## 7. Conversation state management
-
-Each browser tab generates a `session_id` (`crypto.randomUUID()` in `sessionStorage`). The server keeps a `Session` object per id holding the Gemini history, a `BookingDraft`, the current `BookingState`, a turn counter, the last services searched (for "What about Friday?") and a lock.
+Each browser tab generates a `session_id` (`crypto.randomUUID()` in `sessionStorage`). The server keeps a `Session` per id: history, `BookingDraft`, `BookingState`, turn counter, last services searched and a lock.
 
 ```
 IDLE ──first detail──► COLLECTING_DETAILS ──service, name, phone, car──► AWAITING_SLOT_SELECTION
@@ -145,60 +254,42 @@ IDLE ──first detail──► COLLECTING_DETAILS ──service, name, phone, 
 BOOKING_COMPLETED ◄──clear "yes"── AWAITING_CONFIRMATION ◄──────── summary card shown
 ```
 
-`refresh_state()` derives the state from the draft in one place. Rules:
-
-- Details can arrive in any order. Only fields that are present get updated, so changing the time keeps the name, phone, car and services.
+- Details can arrive in any order; only fields that are present get updated.
 - Invalid values are rejected with a reason and the old value is kept.
-- **The slot is always the customer's choice.** It's asked for last ("Which date and time would you prefer?"), and `customer_chose_slot()` in `app.py` refuses any `slot_id` the customer's own message didn't pick. The customer picks a slot by naming its day/date and time ("Thursday at 1 PM"), by naming one of the options just listed ("the 3 PM one", "Tuesday works"), by saying "the earliest" right after options were listed, by saying "yes" when only one option was offered, or by changing only the time of the current booking ("make it 3:30 PM"). If Gemini tries to fill in a slot on its own, even the earliest, the slot is rejected and the bot has to ask. `check_availability(time=…)` checks the customer's exact preferred time and returns the alternatives when it isn't free.
-- Changing services re-checks the chosen slot. For example, switching to General service at Thu 15:30 clears the slot because it would end after closing.
-- **Any** update cancels the pending confirmation. The customer must see the new summary.
+- **The slot is always the customer's choice.** It's asked for last, and `guards.customer_chose_slot()` refuses any `slot_id` the customer's own message didn't pick (day/date + time, one of the listed options, "the earliest" right after a list, "yes" to a single option, or a time change on the same date).
+- Changing services re-checks the chosen slot.
+- **Any** update cancels the pending confirmation.
 
-## 8. Booking workflow and how confirmation is enforced
+## 10. Booking workflow and how confirmation is enforced
 
-1. The summary can only appear once every field is valid, including a slot the customer chose (see §7). When that happens, the server builds the summary itself (`format_summary`), returns it in the `summary` field (shown as a card ending in *"Would you like me to confirm this appointment?"*) and records the **turn number** and a **fingerprint** of the draft.
-2. When Gemini calls `create_booking`, `guard_create_booking()` refuses unless **all** of these hold:
-   - the state is `AWAITING_CONFIRMATION`
-   - the draft is complete and its fingerprint equals what was summarised
-   - the summary was shown **in the previous bot reply** (a "yes" later in the chat doesn't count)
-   - the customer's latest message passes `is_clear_confirmation()`, a deterministic word-list check, so "yes but make it 2 PM", "no" and "hmm" are not a yes
-   - the tool arguments match the draft exactly (the model can't swap in another slot)
-3. If refused, nothing is written and the summary is shown again so a genuine "yes" works next turn.
+1. The summary appears only once every field is valid. The server builds it (`format_summary`), returns it in `summary`, and records the **turn number** and a **fingerprint** of the draft.
+2. `guards.guard_create_booking()` refuses unless **all** hold: state is `AWAITING_CONFIRMATION`; the draft is complete and unchanged since the summary; the summary was shown in the **previous** reply; the customer's message passes `is_clear_confirmation()` (deterministic word list: "yes but make it 2 PM", "no", "hmm" are not a yes); the tool arguments equal the draft.
+3. If refused, nothing is written and the summary is shown again.
 4. Only then does `booking.create_booking()` run.
 
-## 9. Double-booking prevention
+## 11. Double-booking prevention and JSON storage
 
-`create_booking()` in `booking.py`:
+`booking/creation.py: create_booking()` acquires a `FileLock` (threads **and** processes), reloads both files, re-checks the slot with the same `slot_problem()` used for listing, re-validates every detail, appends to `bookings.json` (atomic write), then marks the slot taken in `slots.json` (atomic write).
 
-1. Acquires a `FileLock` on `data/.booking.lock`, which works across threads **and** processes.
-2. Reloads `slots.json` and `bookings.json` from disk.
-3. Re-checks the slot with the same `slot_problem()` used for listing: available, not already in bookings, not in the past, inside opening hours, long enough for the services.
-4. Re-validates all customer details.
-5. Appends the booking to `bookings.json` (atomic write).
-6. Marks the slot `available: false` in `slots.json` (atomic write).
-7. Releases the lock.
+- **Starter data is never modified**: `starter_data/slots.json` is copied to `data/slots.json` on first run. Delete `data/` to reset (the FAISS index is rebuilt automatically).
+- **Atomic writes**: temp file + `fsync` + `os.replace()` (`common/files.py`), also used for the FAISS index files.
+- **Recovery**: `bookings.json` is written first and is the source of truth; `reconcile_storage()` repairs `slots.json` at start-up.
+- **Limits**: whole-file rewrites and one global lock. In production: PostgreSQL with `SELECT … FOR UPDATE` and a unique constraint on active slot bookings.
 
-If someone else took the slot between the summary and the "yes", the booking fails, the slot is cleared from the draft and the bot offers alternatives.
-
-## 10. JSON storage design
-
-- **Starter data is never modified.** On first run `starter_data/slots.json` is copied to `data/slots.json`, and only that copy is changed. To reset the demo, delete the `data/` folder.
-- **Atomic writes:** `write_json_atomic()` writes to a temp file, `fsync`s it, then calls `os.replace()`. A reader sees the old file or the new one, never half a file.
-- **Recovery:** `bookings.json` is written first and is the source of truth. If the process crashes between the two writes, the slot is still treated as taken, because availability checks exclude any slot id that appears in `bookings.json`. `reconcile_storage()` repairs `slots.json` at startup.
-- **Never overwrite:** bookings are appended, never replaced.
-- **Limits:** whole-file rewrites, one lock for all bookings, no cross-file transaction, no query capability. In production I'd use a database (e.g. PostgreSQL). One transaction would `SELECT … FOR UPDATE` the slot row, insert the booking and update the slot, with a `UNIQUE(slot_id)` constraint on active bookings. Both changes would commit together or not at all.
-
-## 11. Environment setup
+## 12. Environment setup
 
 Copy `.env.example` to `.env` and add your key:
 
 ```
 GEMINI_API_KEY=your_api_key        # free key: https://aistudio.google.com/apikey
-GEMINI_MODEL=gemini-3.5-flash-lite # any Gemini Flash model your key supports
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-The key is read only by the server. It never appears in HTML, CSS or JavaScript, and `.env` is git-ignored.
+Optional settings (all have defaults, see `.env.example`): `EMBEDDING_PROVIDER` (`gemini` or offline `hashing`), `EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`, `RETRIEVAL_TOP_K`, `RETRIEVAL_FETCH_K`, `MMR_LAMBDA`, `RETRIEVAL_MIN_RELEVANCE`, `FAQ_CACHE_ENABLED`, `FAQ_CACHE_THRESHOLD`, `FAQ_CACHE_MAX_ENTRIES`, `FAQ_CACHE_TTL_SECONDS`.
 
-## 12. Installation on a fresh machine
+The key is read only by the server; it never appears in HTML, CSS, JavaScript or `/api/health`, and `.env` is git-ignored.
+
+## 13. Installation on a fresh machine
 
 Requires Python 3.11 or newer.
 
@@ -224,68 +315,65 @@ cp .env.example .env
 nano .env                          # paste your GEMINI_API_KEY
 ```
 
-## 13. Running the app
+## 14. Running the app
 
 ```bash
 uvicorn app:app --reload --port 8000
 ```
-Open <http://localhost:8000>. Health check: <http://localhost:8000/api/health> (shows the model name and whether a key is configured).
+Open <http://localhost:8000>. Health check: <http://localhost:8000/api/health> shows the model, the retrieval mode (`faiss+mmr (fallback: keyword)`) and the number of cached FAQ answers.
 
-To reset bookings and slots to the starter data, stop the server and delete `data/`:
-`Remove-Item -Recurse data` (PowerShell) or `rm -rf data` (macOS/Linux).
+On the first start the knowledge base is embedded once (one batch request) and the FAISS index is saved to `data/vector_index/`; later starts load it from disk. The log shows `Built FAISS index …` or `Loaded FAISS index …`. To reset everything, stop the server and delete `data/`.
 
-## 14. Running the tests
+## 15. Running the tests
 
 ```bash
 python -m pytest -v
 ```
-The tests use a temporary data folder and a scripted fake chat model (it returns real LangChain `AIMessage`s, and the real LangGraph graph runs around it), so they need **no API key or network** and never touch `data/`. They cover KB retrieval, unsupported questions, price and duration parsing, slot filtering, past dates, invalid services, opening hours, General service duration, valid bookings, booking without confirmation, unavailable slots, double booking, persistence, reference format, draft updates, the confirmation guard, prompt injection ("book without asking me"), context carry-over, rate-limit handling and the HTTP API.
 
-`tests/conversations.md` holds the manual conversation tests that need the live model.
+165 tests, **no API key or network needed**, never touching `data/`:
+- `test_knowledge.py`: KB parsing, prices/durations/hours from the KB, keyword retrieval, fallback sentence.
+- `test_booking.py`: slot filtering, closing-time rule, past dates, validation, drafts, persistence, double booking, crash repair.
+- `test_rag.py`: LangChain splitters, MMR behaviour, LangChain FAISS cosine search and save/load, index rebuilt only when the KB changes, retrievers, `.with_fallbacks` (also through the production container), production wiring (offline embeddings stand in for Gemini).
+- `test_semantic_cache.py`: paraphrase hits, Saturday≠Sunday and service mismatches never hit, TTL, LRU, KB-change invalidation, the read/write policy, and the cache inside the real chat service.
+- `test_agent.py`: the real LangGraph graph (`ToolNode`, `tools_condition`), tools and guards around a scripted fake Gemini (a `RunnableLambda`): booking flow, slot selection, confirmation guards, prompt injection, `.with_retry`, quota errors, in-order tool execution, HTTP API.
 
-## 15. Known limitations
+Mutation checks: disabling the cache's key-term check or first-message rule, removing `max_concurrency=1`, the 5xx retry, the `ToolNode` error handler or the container's `.with_fallbacks` each make tests fail.
 
-- **Live-model behaviour isn't guaranteed.** Wording, tool choice and whether Gemini asks exactly one question at a time depend on the model. The server enforces correctness (no wrong bookings, no invented slots or references), but the model could still phrase a KB answer badly or skip a tool call. That's why `conversations.md` is to be run live.
-- **Keyword retrieval** can miss unusual phrasings, e.g. a synonym not in `SECTION_SYNONYMS`. It fails towards "I don't know", which is the safe direction.
-- **Sessions live in memory.** A server restart loses conversations and unfinished drafts (confirmed bookings are on disk). Running several server processes would not share sessions.
-- **Strict confirmation** occasionally asks for "yes" twice (e.g. after a digression), by design.
-- **Strict slot selection** may add a turn. "Tuesday morning works" (no time) makes the bot list the matching slot and wait for the customer to pick it. Selection is matched with simple text rules (day names, dates, "1 PM", "3:30"), so unusual phrasings such as "the second option" aren't recognised. The bot then asks again, which is the safe direction.
-- **No cancel/reschedule flow** for an existing booking. The bot can explain the policy but not perform it.
-- **Loaner availability** isn't tracked. The request is recorded and the policy (only for services over 2 h) is enforced, but there's no loaner inventory.
-- **Dates:** the bot depends on Gemini to turn "next Thursday" into a date. Python validates the result (weekday mismatch, past date, outside schedule), but a wrong conversion that happens to be valid would be caught only if the customer notices the date in the summary.
-- **Single timezone:** "past" uses the server's local clock.
-- **JSON storage** doesn't scale (see §10).
+`tests/conversations.md` holds the 32 manual conversations for the live model, with the live results observed so far.
 
-## 16. Design decisions and why
+## 16. Known limitations
+
+- **Live-model behaviour isn't guaranteed.** The server enforces correctness, but wording and tool choice depend on Gemini.
+- **Relevance threshold isn't a perfect "do we know this?" test.** Near-domain questions pass it; the grounding instruction must catch them (it did in live tests, but it's model behaviour).
+- **FAQ cache is conservative.** Some paraphrases score below 0.95 (e.g. "What is your cancellation policy?" vs "How do cancellations work?" at 0.930) and are answered normally. Only first-message questions are stored. The cache lives in memory and is per server process.
+- **Embedding calls cost quota.** Each cache-eligible message costs one embedding call (even on a miss), and each knowledge-base search one more.
+- **Sessions live in memory**; several server processes would not share sessions or the cache.
+- **Strict confirmation and slot selection** occasionally add a turn, by design.
+- **No cancel/reschedule flow**, no loaner inventory, single timezone, JSON storage doesn't scale.
+
+## 17. Design decisions and why
 
 | Decision | Reason |
 |---|---|
-| Python, not the LLM, owns slots, prices and booking | Availability and money must be deterministic and testable; LLMs can hallucinate. |
-| LangGraph for the agent loop, with a custom `tools_node` | The loop is an explicit, inspectable graph (agent ↔ tools). The custom tool node keeps each call guarded by the server-side state machine, which the prebuilt `ToolNode` couldn't do. |
-| LangChain for the model, with `max_retries=1` | Swapping or upgrading the model is a one-line change. LangChain's default of 6 retries (including on 429) is turned off, so quota errors aren't retried; `call_model()` adds exactly one retry for 5xx. |
-| Conversation memory kept in our `Session`, not a LangGraph checkpointer | The session also holds the draft and state machine, and a failed turn can be discarded cleanly: history is only replaced when the graph finishes. |
-| Confirmation enforced in code, not just in the prompt | Prompt injection ("book without asking") can fool a model, not an `if` statement. |
-| Section-based keyword retrieval instead of RAG | 8 short sections; deterministic, explainable, no extra services. |
-| Summary built by Python and shown as a card | The customer confirms exactly what will be saved. |
-| `update_booking_draft` tool | Structured extraction + per-field validation; no regex parsing of free text. |
+| RAG with FAISS + MMR | Retrieval by meaning ("When do you open?" finds *Hours* without synonym lists); MMR avoids redundant passages; only retrieved passages reach the LLM. |
+| Exact inner product on unit vectors (LangChain FAISS, `normalize_L2`) | Exact cosine search; the KB is tiny, approximate indexes would add complexity without benefit. |
+| Index persisted with a manifest (KB hash, model, chunker) | No re-embedding on every start; automatic rebuild when anything it depends on changes. |
+| Keyword retriever kept as fallback | Free-tier embedding quota can run out; FAQs keep working. |
+| Separate embedding task types for retrieval and cache | Measured: query/document vectors suit question→passage search; `SEMANTIC_SIMILARITY` vectors separate paraphrases from different questions much better. |
+| Cache threshold 0.95 + key terms + strict policy | A wrong cached answer is worse than a slow correct one. |
+| Python, not the LLM, owns slots, prices and booking | Availability and money must be deterministic and testable. |
+| LangGraph with the prebuilt `ToolNode` + config injection | Standard LangChain parts for the loop; the session reaches the tools through `RunnableConfig`, so every call is still guarded by the server state machine. |
+| `max_retries=1` on the client, `.with_retry` for 5xx only, no 429 retry | Retrying a used-up quota only burns more of it. |
+| Composition root (`container.py`) | All wiring in one place; everything else depends on abstractions and is testable with fakes. |
 | Starter data copied to `data/` | Meets both "mark slot taken" and "don't modify the starter data". |
-| `bookings.json` written first, treated as source of truth | Makes recovery after a crash simple and safe. |
-| No retries on 429; exactly one 2-second retry on 5xx | Retrying a used-up quota only burns more of it, so show a clear message instead. "Model overloaded" (5xx) errors are usually brief, and the call has no side effects, so one retry is safe. |
-| Two source files | Easy to read and to change live: rules in `booking.py`, AI and HTTP in `app.py`. |
 
-**Assumptions:**
-- A slot is a **start time**, and the appointment (sum of service durations) must finish by closing time. Finishing exactly at closing is allowed.
-- "Morning" means before 12:00 and "afternoon" means 12:00–17:00.
-- Loaner eligibility means at least one booked service is longer than 2 hours, i.e. General service.
-- Phone numbers are Indian 10-digit numbers (+91 or a leading 0 are accepted).
-- Car make and model are free text; there is no brand list.
+**Assumptions:** a slot is a start time and the whole appointment must end by closing time (ending exactly at closing is allowed); "morning" is before 12:00, "afternoon" 12:00–17:00; loaner eligibility means at least one service longer than 2 hours; Indian 10-digit phone numbers; car make/model are free text.
 
-## 17. What I'd do with one more week
+## 18. What I'd do with one more week
 
-1. **Live evaluation harness:** replay `conversations.md` against the real model automatically and score the results, so prompt changes can be regression-tested.
-2. **Database:** SQLite or Postgres with transactions and a unique constraint for slots; sessions in Redis so the server can restart or scale out.
-3. **Manage bookings:** cancel or reschedule by reference and phone, applying the 4-hour cancellation policy.
-4. **Better retrieval:** a few more synonyms learned from real queries, plus a small "should I abstain?" check on answers.
-5. **Deterministic date parsing** of "next Thursday" in Python, as a cross-check on the model.
-6. **Observability:** structured logs of every tool call and refusal, plus a small admin page listing bookings.
-7. **Accessibility and UI polish:** quick-reply buttons ("Yes, confirm" / "Change something").
+1. **Retrieval evaluation set:** 50 labelled questions to measure recall@k and tune the threshold, λ and chunk size with numbers instead of a handful of probes.
+2. **Hybrid search:** combine BM25 keyword scores with vector scores (LangChain `EnsembleRetriever`, reciprocal rank fusion) instead of using keywords only as a fallback.
+3. **Shared cache and sessions in Redis**, so several server processes share them.
+4. **Live evaluation harness** that replays `conversations.md` against the real model.
+5. **Database** with transactions; cancel/reschedule by reference.
+6. **Deterministic date parsing** of "next Thursday" as a cross-check on the model.

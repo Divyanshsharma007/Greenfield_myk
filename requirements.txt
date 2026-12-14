@@ -6,9 +6,15 @@ filelock==4.5.1
 
 # LLM: LangChain (Gemini chat model + tool binding) and LangGraph (agent graph)
 langchain-core==1.9.4
+langchain-community==0.4.2
+langchain-text-splitters==1.2.0
 langchain-google-genai==4.6.0
 langgraph==1.3.3
 google-genai==3.9.0
+
+# RAG: FAISS vector database (CPU build) and numpy for vector maths (normalising vectors, hashing embeddings)
+faiss-cpu==1.16.1
+numpy==2.4.6
 
 # testing
 pytest==9.2.0
