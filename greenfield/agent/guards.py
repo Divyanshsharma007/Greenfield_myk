@@ -26,6 +26,14 @@ YES_FILLER = {"please", "it", "ahead", "do", "that", "thats", "is", "fine", "the
               "booking", "all", "good", "looks", "sounds", "perfect", "great", "right", "thanks",
               "thank", "you", "and", "now", "me", "go", "ji", "sir", "maam"}
 
+# Extra words for accepting the ONE slot that was offered: "I want to book this
+# slot", "I'd like that one", "I'll take it". Same idea as above: a choice verb
+# is required and every word must be from the lists, so "I don't want this slot"
+# ("don", "t") or "I'd like a different time" never count.
+CHOICE_VERBS = {"want", "like", "take", "choose", "pick", "select", "works", "work"}
+CHOICE_FILLER = {"i", "id", "ill", "to", "would", "will", "this", "slot", "one", "time",
+                 "lets", "let", "us", "we", "can", "for", "my", "car"}
+
 # Words meaning "the first option you listed".
 EARLIEST_WORDS = {"earliest", "first", "soonest"}
 
@@ -42,6 +50,17 @@ def is_clear_confirmation(message: str) -> bool:
     return any(w in STRONG_YES for w in words) and all(w in STRONG_YES | YES_FILLER for w in words)
 
 
+def accepts_single_offer(message: str) -> bool:
+    """A clear yes, or a short "I'll take this slot" style message (no other words)."""
+    if is_clear_confirmation(message):
+        return True
+    words = re.findall(r"[a-z]+", message.lower().replace("'", ""))
+    if not words or len(words) > 10:
+        return False
+    allowed = STRONG_YES | YES_FILLER | CHOICE_VERBS | CHOICE_FILLER
+    return any(w in STRONG_YES | CHOICE_VERBS for w in words) and all(w in allowed for w in words)
+
+
 def customer_chose_slot(session: Session, slot_id: str, message: str) -> bool:
     """True only if the customer's OWN message picks this slot.
 
@@ -50,8 +69,8 @@ def customer_chose_slot(session: Session, slot_id: str, message: str) -> bool:
       1. Naming the slot's day/date AND time:      "Thursday at 1 PM"
       2. Picking from the options listed earlier:  "the 1 PM one", "Friday works"
          (must match exactly one listed option)
-      3. Right after options were listed:          "the earliest one", or "yes"
-         when only one option was offered
+      3. Right after options were listed:          "the earliest one", or "yes" /
+         "I want to book this slot" when only one option was offered
       4. Changing only the time of the current booking: "make it 3:30 PM"
     """
     slot = booking.get_slot(slot_id)
@@ -80,8 +99,10 @@ def customer_chose_slot(session: Session, slot_id: str, message: str) -> bool:
         # "the earliest one" -> must be the FIRST option in the list.
         if just_listed and words & EARLIEST_WORDS and session.offered_slot_ids[0] == slot["id"]:
             return True
-        # "yes" -> only when exactly one option was offered (no ambiguity).
-        if just_listed and len(session.offered_slot_ids) == 1 and is_clear_confirmation(message):
+        # "yes" / "I want this slot" -> only when there is ONE obvious option: exactly
+        # one slot was listed, or the customer's own requested time was found free.
+        single = session.offered_slot_ids if len(session.offered_slot_ids) == 1 else [session.proposed_slot_id]
+        if just_listed and single == [slot["id"]] and accepts_single_offer(message):
             return True
 
     # Way 4: "make it 3:30 PM" -> same date as the current slot, new time.

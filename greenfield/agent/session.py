@@ -48,6 +48,7 @@ class Session:
     last_services: list[str] = field(default_factory=list)  # for "what about Friday?"
     offered_slot_ids: list[str] = field(default_factory=list)  # slots last listed to the customer
     offered_turn: int | None = None       # turn in which they were listed
+    proposed_slot_id: str | None = None   # the customer's requested time, found free in that list
     # Stops two requests from the same tab running at the same time.
     lock: threading.Lock = field(default_factory=threading.Lock)
 
@@ -63,6 +64,7 @@ class TurnContext:
     summary_to_show: str | None = None         # set when the summary card must be shown
     booking_result: dict[str, Any] | None = None   # set when a booking was created
     offered_slot_ids: list[str] | None = None  # slots found by check_availability this turn
+    proposed_slot_id: str | None = None        # the one slot at the customer's requested time, if free
     tools_called: list[str] = field(default_factory=list)  # names, in call order (FAQ cache policy)
 
 

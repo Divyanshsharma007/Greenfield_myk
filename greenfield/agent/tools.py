@@ -169,6 +169,12 @@ def check_availability(session: Session, params: AvailabilityArgs, ctx: TurnCont
         # Remember what the customer is about to be shown, so that on the NEXT
         # turn "the 1 PM one" or "the earliest" can be matched to a real slot.
         ctx.offered_slot_ids = [s["slot_id"] for s in result["slots"]]
+        # "Thursday 3:30 PM?" -> "3:30 PM is free, shall I book it?": that ONE slot is
+        # what a following "yes" / "I want this slot" refers to, even if other
+        # slots on that day are listed too.
+        requested = result.get("requested_slots") or []
+        if result.get("requested_time_available") and len(requested) == 1:
+            ctx.proposed_slot_id = requested[0]["slot_id"]
     if result.get("ok") and result.get("services_considered"):
         session.last_services = result["services_considered"]
         if not params.services:
@@ -195,6 +201,11 @@ def update_booking_draft(session: Session, params: DraftArgs, ctx: TurnContext) 
     # The slot is the one detail the model must never fill in by itself.
     slot_refusal = None
     if "slot_id" in updates and not guards.customer_chose_slot(session, updates["slot_id"], ctx.user_message):
+        if updates["slot_id"] in session.offered_slot_ids and ctx.offered_slot_ids is None:
+            # The reply to this refusal asks about the same options again, so the
+            # customer's next "yes" still answers that offer (refresh it).
+            ctx.offered_slot_ids = list(session.offered_slot_ids)
+            ctx.proposed_slot_id = session.proposed_slot_id
         updates.pop("slot_id")   # ignore the slot, but still save the other details
         slot_refusal = ("The customer has not chosen this slot themselves. Ask for their preferred "
                         "date and time, or list the available options and let them pick one.")

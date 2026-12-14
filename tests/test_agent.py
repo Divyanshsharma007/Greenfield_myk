@@ -321,6 +321,57 @@ def test_yes_does_not_pick_from_several_options(fake):
     assert session.draft.slot_id is None
 
 
+def session_offered_one_slot(fake: FakeGemini) -> Session:
+    """Thursday 3:30 PM was asked for and found free (1 PM is listed too, as in the bug report)."""
+    session = session_awaiting_slot(fake)
+    turn(fake, session, "Anything on Thursday at 3:30 PM?",
+         call("check_availability", day="Thursday", time="3:30 PM"),
+         text("3:30 PM (Thursday, 2027-01-14) is free. Would you like to book this slot?"))
+    assert session.offered_slot_ids == ["S08", "S09"] and session.proposed_slot_id == "S09"
+    return session
+
+
+@pytest.mark.parametrize("message", ["I want to book this slot", "I'd like that one", "I'll take it",
+                                     "yes please", "Book this slot"])
+def test_accepting_the_only_offered_slot_in_own_words(fake, message):
+    """Bug report: 'I want to book this slot' after one slot was offered must select it."""
+    session = session_offered_one_slot(fake)
+    r = turn(fake, session, message, call("update_booking_draft", slot_id="S09"), text("Please confirm."))
+    assert session.draft.slot_id == "S09" and r["summary"] is not None, message
+
+
+@pytest.mark.parametrize("message", ["I don't want this slot", "I'd like a different time",
+                                     "can I take it later?", "no"])
+def test_declining_the_only_offered_slot_does_not_select_it(fake, message):
+    session = session_offered_one_slot(fake)
+    turn(fake, session, message, call("update_booking_draft", slot_id="S09"), text("OK."))
+    assert session.draft.slot_id is None, message
+
+
+def test_yes_cannot_pick_the_other_listed_slot(fake):
+    """'yes' means the requested 3:30 PM slot, never the 1 PM one listed alongside it."""
+    session = session_offered_one_slot(fake)
+    turn(fake, session, "yes", call("update_booking_draft", slot_id="S08"), text("..."))
+    assert session.draft.slot_id is None
+
+
+def test_yes_after_the_bot_asks_again_still_selects_the_offer(fake):
+    """Bug report: a refused choice re-asks about the same slot, so the next 'yes' answers it."""
+    session = session_offered_one_slot(fake)
+    turn(fake, session, "hmm okay", call("update_booking_draft", slot_id="S09"),     # not a clear choice
+         text("Would you like the 3:30 PM slot on Thursday?"))
+    assert session.draft.slot_id is None
+    r = turn(fake, session, "yes", call("update_booking_draft", slot_id="S09"), text("Please confirm."))
+    assert session.draft.slot_id == "S09" and r["summary"] is not None
+
+
+def test_offer_is_not_refreshed_for_a_slot_that_was_never_offered(fake):
+    session = session_offered_one_slot(fake)
+    turn(fake, session, "hmm", call("update_booking_draft", slot_id="S01"), text("Which slot?"))
+    turn(fake, session, "yes", call("update_booking_draft", slot_id="S01"), text("..."))
+    assert session.draft.slot_id is None
+
+
 # --------------------------------------------------- confirmation guards
 
 def test_yes_before_any_summary_does_not_book(fake):

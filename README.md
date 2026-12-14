@@ -284,7 +284,7 @@ BOOKING_COMPLETED ◄──clear "yes"── AWAITING_CONFIRMATION ◄───�
 
 - Details can arrive in any order; only fields that are present get updated.
 - Invalid values are rejected with a reason and the old value is kept.
-- **The slot is always the customer's choice.** It's asked for last, and `guards.customer_chose_slot()` refuses any `slot_id` the customer's own message didn't pick (day/date + time, one of the listed options, "the earliest" right after a list, "yes" to a single option, or a time change on the same date).
+- **The slot is always the customer's choice.** It's asked for last, and `guards.customer_chose_slot()` refuses any `slot_id` the customer's own message didn't pick (day/date + time, one of the listed options, "the earliest" right after a list, "yes" or "I want to book this slot" when there is one obvious option: a single listed slot, or the customer's own requested time found free; a re-ask by the bot keeps that offer open for one more turn, or a time change on the same date).
 - Changing services re-checks the chosen slot.
 - **Any** update cancels the pending confirmation.
 

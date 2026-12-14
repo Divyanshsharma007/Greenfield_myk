@@ -130,6 +130,7 @@ class ChatService:
             if ctx.offered_slot_ids is not None:
                 # The reply that lists these slots reached the customer.
                 session.offered_slot_ids = ctx.offered_slot_ids
+                session.proposed_slot_id = ctx.proposed_slot_id
                 session.offered_turn = session.turn
         except MODEL_ERRORS as err:
             log.error("Gemini call failed: %s", err)
