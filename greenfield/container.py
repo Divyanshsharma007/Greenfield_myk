@@ -12,6 +12,7 @@ Settings, which implementations are used:
       -> tools           the 4 LangChain tools, with the retriever injected
       -> LLM client      Gemini chat model with the tools bound (.bind_tools)
       -> graph           LangGraph agent (prompt | model, prebuilt ToolNode)
+      -> guardrails      input moderation (rules + Gemini classifier), PII and grounding checks
       -> ChatService     everything above, ready for the API
 
 Changing a technology (another vector DB, another LLM) means changing this
@@ -30,6 +31,8 @@ from greenfield.agent.graph import build_agent_graph
 from greenfield.agent.llm import LLMClient, gemini_model_factory
 from greenfield.agent.session import SessionStore
 from greenfield.agent.tools import build_tools
+from greenfield.guardrails import GroundingGuard, InputGuard, LLMModerator, PiiGuard, gemini_moderation_model
+from greenfield import booking
 from greenfield.booking import storage
 from greenfield.config import Settings, load_settings
 from greenfield.knowledge import kb_fingerprint
@@ -110,6 +113,22 @@ def build_faq_cache(settings: Settings) -> SemanticCache | None:
     )
 
 
+def build_input_guard(settings: Settings) -> InputGuard | None:
+    """Rules always (unless off); the Gemini classifier only with mode "llm" and a key."""
+    if settings.moderation_mode == "off":
+        return None
+    use_llm = settings.moderation_mode == "llm" and settings.gemini_configured
+    return InputGuard(LLMModerator(gemini_moderation_model(settings)) if use_llm else None)
+
+
+def build_output_guards(settings: Settings) -> list:
+    """PII removal first (it may shorten the reply), then the grounding check."""
+    if not settings.output_guardrails:
+        return []
+    return [PiiGuard(load_bookings=booking.load_bookings),
+            GroundingGuard(schedule_range=booking.schedule_date_range)]
+
+
 def build_chat_service(settings: Settings | None = None) -> ChatService:
     """Wire the whole application together from the settings."""
     settings = settings or load_settings()
@@ -138,4 +157,6 @@ def build_chat_service(settings: Settings | None = None) -> ChatService:
         # At start-up, load (or build once) the FAISS index so the first
         # customer question doesn't wait for it.
         warm_up=index.get if index is not None else None,
+        input_guard=build_input_guard(settings),
+        output_guards=build_output_guards(settings),
     )

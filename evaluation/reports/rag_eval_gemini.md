@@ -1,5 +1,5 @@
 # RAG evaluation report
-Generated 14 Dec 2026 12:47 with `python -m greenfield.evaluation` on `evaluation/rag_eval_set.json` (54 labelled questions).
+Generated 14 Dec 2026 13:02 with `python -m greenfield.evaluation` on `evaluation/rag_eval_set.json` (54 labelled questions).
 
 ## 1. Retrieval
 Embeddings: `models/gemini-embedding-001@768` (gemini). Relevance floor in production: 0.6. 42 answerable questions (+ 12 the knowledge base does not answer).
@@ -76,5 +76,22 @@ Confidence levels as assigned by the chatbot (high >= 0.7, medium >= 0.66, low =
 
 Note: the bands were chosen on this same question set, so these numbers are in-sample; a held-out set would give an unbiased estimate.
 
-## 3. Answers
-Not run (use `--answers rules` or `--answers judge`; needs a Gemini API key).
+## 3. Answers: faithfulness and correctness (real agent, FAQ cache off)
+| metric | value |
+|---|---|
+| questions answered (errors) | 54 (0) |
+| search tool used before answering | 92.6% |
+| faithfulness of factual answers (LLM judge: supported claims / claims) | 100.0% |
+| fully faithful answers (every claim supported) | 100.0% |
+| numeric grounding (numbers found in retrieved text) | 100.0% |
+| key-fact recall (answerable questions) | 100.0% |
+| correct abstention (unanswerable: fallback sentence or polite scope decline) | 100.0% (8 fallback, 4 declined) |
+| false abstention (answerable questions) | 0.0% |
+
+Outcome by confidence level:
+| level | questions | unanswerable | abstained | key-fact recall | faithfulness |
+|---|---|---|---|---|---|
+| high | 17 | 0 | 0 | 100.0% | 100.0% |
+| medium | 20 | 1 | 1 | 100.0% | 100.0% |
+| low | 12 | 6 | 6 | 100.0% | 100.0% |
+| keyword/no-search | 5 | 5 | 5 | n/a | n/a |

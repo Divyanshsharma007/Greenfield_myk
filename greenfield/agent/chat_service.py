@@ -2,10 +2,12 @@
 The chat service: handles ONE customer message from start to finish.
 
     message
+      -> 0. input guardrail      (prompt injection, abuse, harmful requests -> polite refusal)
       -> 1. semantic FAQ cache   (instant answer for a question asked before)
       -> 2. LangGraph agent      (Gemini + tools: RAG search, availability, booking)
-      -> 3. safety net           (no invented booking references)
-      -> 4. store in FAQ cache   (if the policy allows)
+      -> 3. output guardrails    (no invented booking references, no other customer's
+                                  personal data, no numbers missing from the retrieved text)
+      -> 4. store in FAQ cache   (if the policy allows and no guardrail changed the reply)
       -> response for the browser
 
 The service receives every collaborator in its constructor (Dependency
@@ -17,7 +19,7 @@ production wiring lives in one place (greenfield/container.py).
 from __future__ import annotations
 
 import logging
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from langchain_core.messages import AIMessage, HumanMessage, trim_messages
 
@@ -26,6 +28,7 @@ from greenfield.agent.graph import ask_agent
 from greenfield.agent.llm import MODEL_ERRORS, describe_gemini_error
 from greenfield.agent.replies import fallback_reply, remove_invented_references
 from greenfield.agent.session import Session, SessionStore, TurnContext
+from greenfield.guardrails import InputGuard
 from greenfield.rag.semantic_cache import SemanticCache
 
 log = logging.getLogger("greenfield")
@@ -45,6 +48,8 @@ class ChatService:
         faq_cache: SemanticCache | None = None,
         faq_policy: FaqCachePolicy | None = None,
         warm_up: Callable[[], None] | None = None,
+        input_guard: InputGuard | None = None,
+        output_guards: Sequence = (),
     ):
         self.graph = graph                    # the compiled LangGraph agent
         self.sessions = sessions
@@ -53,6 +58,8 @@ class ChatService:
         self.faq_cache = faq_cache            # None = cache disabled
         self.faq_policy = faq_policy or FaqCachePolicy()
         self._warm_up = warm_up               # e.g. build/load the FAISS index at start-up
+        self.input_guard = input_guard        # None = no input moderation
+        self.output_guards = list(output_guards)   # each: .name, .check(reply, session, ctx) -> OutputCheck
 
     # --- lifecycle -------------------------------------------------------------
 
@@ -71,6 +78,10 @@ class ChatService:
             "model": self.model_name,
             "retrieval": self.retrieval_name,
             "faq_cache": "disabled" if self.faq_cache is None else f"{len(self.faq_cache)} entries",
+            "guardrails": {
+                "input": self.input_guard.mode if self.input_guard else "off",
+                "output": [g.name for g in self.output_guards] + ["invented-references"],
+            },
         }
 
     # --- one message -------------------------------------------------------------
@@ -84,6 +95,16 @@ class ChatService:
 
     def run_turn(self, session: Session, message: str) -> dict[str, Any]:
         """Handle one customer message and return the data for the chat UI."""
+        # --- 0. input guardrail ------------------------------------------------------
+        if self.input_guard is not None:
+            verdict = self.input_guard.check(message)
+            if not verdict.allowed:
+                # Not added to the history and no turn counted: the blocked text
+                # can't influence any later answer.
+                reply = self.input_guard.refusal(verdict)
+                return self._response(session, TurnContext(user_message=message), reply, cached=False,
+                                      guardrail=f"input:{verdict.category}")
+
         session.turn += 1   # the guards compare turn numbers ("shown in the previous turn")
         ctx = TurnContext(user_message=message)
         user_message = HumanMessage(content=message)
@@ -121,8 +142,17 @@ class ChatService:
             session.history += [user_message, AIMessage(content=reply)]
             cache_vector = None   # never cache a fallback
 
-        # --- 3. safety net on the model's text --------------------------------------
+        # --- 3. output guardrails ---------------------------------------------------
         checked = remove_invented_references(reply, ctx)
+        triggered = []
+        for guard in self.output_guards:
+            outcome = guard.check(checked, session, ctx)
+            if outcome.triggered:
+                triggered.append(outcome.triggered)
+                checked = outcome.reply
+        if checked != reply and session.history and isinstance(session.history[-1], AIMessage):
+            # Store what the customer actually saw, so removed data can't resurface later.
+            session.history[-1] = AIMessage(content=checked)
 
         # --- 4. remember a pure knowledge-base answer for next time ----------------
         if (cache_vector is not None and checked == reply
@@ -131,7 +161,8 @@ class ChatService:
             log.info("FAQ cache: stored answer for %r", message)
 
         self._trim_history(session)
-        return self._response(session, ctx, checked, cached=False)
+        return self._response(session, ctx, checked, cached=False,
+                              guardrail=",".join(f"output:{t}" for t in triggered) or None)
 
     # --- helpers -----------------------------------------------------------------
 
@@ -144,7 +175,8 @@ class ChatService:
             return None
 
     @staticmethod
-    def _response(session: Session, ctx: TurnContext, reply: str, cached: bool) -> dict[str, Any]:
+    def _response(session: Session, ctx: TurnContext, reply: str, cached: bool,
+                  guardrail: str | None = None) -> dict[str, Any]:
         """The data sent to the browser.
 
         summary and booking come from Python (not the model's text), so the cards
@@ -156,6 +188,7 @@ class ChatService:
             "summary": ctx.summary_to_show,
             "booking": ctx.booking_result["booking"] if ctx.booking_result else None,
             "cached": cached,
+            "guardrail": guardrail,     # e.g. "input:prompt_injection", "output:pii"
         }
 
     @staticmethod

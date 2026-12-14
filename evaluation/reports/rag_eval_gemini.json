@@ -1,6 +1,6 @@
 {
   "question_count": 54,
-  "judged": false,
+  "judged": true,
   "retrieval": {
     "provider": "gemini",
     "model": "models/gemini-embedding-001@768",
@@ -2350,6 +2350,1254 @@
           "unanswerable": 2,
           "top1_correct": 0,
           "top1_accuracy": null
+        }
+      }
+    }
+  },
+  "answers": {
+    "rows": [
+      {
+        "id": "hours-1",
+        "kind": "direct",
+        "question": "What time do you open on Saturday?",
+        "answerable": true,
+        "answer": "On Saturday, we open at 9:00 AM (and close at 2:00 PM). Would you like help scheduling a service?",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "hours-2",
+        "kind": "direct",
+        "question": "Are you open on Sunday?",
+        "answerable": true,
+        "answer": "No, Greenfield Motors is closed on Sundays. Our opening hours are Monday to Friday from 8:00 AM to 6:00 PM, and Saturday from 9:00 AM to 2:00 PM. \n\nWould you like to book a service for another day?",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 5,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 3,
+          "supported": 3,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "hours-3",
+        "kind": "direct",
+        "question": "What are your weekday hours?",
+        "answerable": true,
+        "answer": "Our weekday hours are Monday to Friday from 8:00 AM to 6:00 PM.",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "hours-4",
+        "kind": "direct",
+        "question": "When do you close on Friday?",
+        "answerable": true,
+        "answer": "We are open from 8:00 AM to 6:00 PM on Fridays.",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "hours-5",
+        "kind": "paraphrase",
+        "question": "Can I bring my car in on a Sunday morning?",
+        "answerable": true,
+        "answer": "Greenfield Motors is closed on Sundays. Our operating hours are Monday to Friday from 8:00 AM to 6:00 PM, and Saturday from 9:00 AM to 2:00 PM. \n\nWould you like to schedule an appointment for another day?",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 5,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 3,
+          "supported": 3,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "hours-6",
+        "kind": "direct",
+        "question": "What are your opening hours?",
+        "answerable": true,
+        "answer": "Our opening hours are:\n- Monday–Friday: 8:00 AM – 6:00 PM\n- Saturday: 9:00 AM – 2:00 PM\n- Sunday: Closed",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 5,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 3,
+          "supported": 3,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "price-1",
+        "kind": "direct",
+        "question": "How much does an oil change cost?",
+        "answerable": true,
+        "answer": "An oil change costs ₹2,500 and takes 45 minutes. This price includes taxes.",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 3,
+          "supported": 3,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "price-2",
+        "kind": "direct",
+        "question": "What is the price of a tyre rotation?",
+        "answerable": true,
+        "answer": "The price of a tyre rotation is ₹1,200 (including taxes).",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 1,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "price-3",
+        "kind": "direct",
+        "question": "How long does a general service take?",
+        "answerable": true,
+        "answer": "A general service takes 3 hours and costs ₹6,500.",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "price-4",
+        "kind": "direct",
+        "question": "How much is a brake inspection?",
+        "answerable": true,
+        "answer": "A brake inspection costs ₹800 and takes 30 minutes (taxes included). Would you like to book one?",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 3,
+          "supported": 3,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "price-5",
+        "kind": "direct",
+        "question": "What does a full car wash cost?",
+        "answerable": true,
+        "answer": "A full car wash costs ₹600 and takes 30 minutes (taxes included).",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 3,
+          "supported": 3,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "price-6",
+        "kind": "direct",
+        "question": "How long does the AC check and refill take?",
+        "answerable": true,
+        "answer": "The AC check and refill takes 1 hour and costs ₹1,800.",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "price-7",
+        "kind": "direct",
+        "question": "What services do you offer?",
+        "answerable": true,
+        "answer": "At Greenfield Motors, we offer the following services:\n\n- Oil change (₹2,500, duration: 45 minutes)\n- Tyre rotation (₹1,200, duration: 30 minutes)\n- Brake inspection (₹800, duration: 30 minutes)\n- Full car wash (₹600, duration: 30 minutes)\n- General service (₹6,500, duration: 3 hours)\n- AC check & refill (₹1,800, duration: 1 hour)\n\nPrices include taxes, though any parts replaced during inspection are charged separately. \n\nWhich service(s) would you like?",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 10,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 8,
+          "supported": 8,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "price-8",
+        "kind": "direct",
+        "question": "Are taxes included in your prices?",
+        "answerable": true,
+        "answer": "Yes, prices include taxes. (Parts replaced during inspection are charged separately.)",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "price-9",
+        "kind": "paraphrase",
+        "question": "Will I pay extra if parts need replacing?",
+        "answerable": true,
+        "answer": "Yes, parts replaced during inspection are charged separately.",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "loaner-1",
+        "kind": "direct",
+        "question": "Do you provide loaner cars?",
+        "answerable": true,
+        "answer": "Yes, free loaner cars are available only for services longer than 2 hours. They must be requested at the time of booking, are subject to availability, and require a valid driving licence.",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 1,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 4,
+          "supported": 4,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "loaner-2",
+        "kind": "multi-section",
+        "question": "Can I get a loaner car for an oil change?",
+        "answerable": true,
+        "answer": "Free loaner cars are available only for services longer than 2 hours. Since an oil change takes 45 minutes, it does not qualify for a loaner car.",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 3,
+          "supported": 3,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "loaner-3",
+        "kind": "multi-section",
+        "question": "Is a loaner available if I book a general service?",
+        "answerable": true,
+        "answer": "Yes, a free loaner car can be requested when booking a general service (as a general service takes 3 hours, and free loaner cars are available for services longer than 2 hours). Loaners are subject to availability and must be requested at the time of booking, and you must have a valid driving licence. \n\nWould you like to book a general service?",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 6,
+          "supported": 6,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "loaner-4",
+        "kind": "direct",
+        "question": "Do I need a driving licence to take a loaner?",
+        "answerable": true,
+        "answer": "Yes, you must have a valid driving licence to take a loaner car.",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "loaner-5",
+        "kind": "paraphrase",
+        "question": "When should I ask for a loaner car?",
+        "answerable": true,
+        "answer": "You should request a loaner car at the time of booking. Please note that free loaner cars are available only for services longer than 2 hours, are subject to availability, and require a valid driving licence. \n\nWould you like to book a service with us? If so, which service(s) would you like?",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 1,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 4,
+          "supported": 4,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "wait-1",
+        "kind": "direct",
+        "question": "Is there Wi-Fi in your waiting area?",
+        "answerable": true,
+        "answer": "Yes, there is free Wi-Fi in the waiting area, along with coffee and a kids' play area.",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 3,
+          "supported": 3,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "wait-2",
+        "kind": "paraphrase",
+        "question": "Do you have a play area for children?",
+        "answerable": true,
+        "answer": "Yes, we do have a kids' play area in our waiting area, along with free Wi-Fi and coffee.",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 3,
+          "supported": 3,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "wait-3",
+        "kind": "direct",
+        "question": "Can I wait at the dealership while my car is serviced?",
+        "answerable": true,
+        "answer": "Yes, you are welcome to wait at the dealership. We offer free Wi-Fi, coffee, and a kids' play area. Please note that customers can wait for any service under 1 hour.",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 1,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 5,
+          "supported": 5,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "wait-4",
+        "kind": "multi-section",
+        "question": "Can I wait there during a tyre rotation?",
+        "answerable": true,
+        "answer": "Yes, you can wait at the dealership during a tyre rotation. We have free Wi-Fi, coffee, and a kids' play area available, and customers can wait for any service under 1 hour (tyre rotation takes 30 minutes).",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 4,
+          "supported": 4,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "cancel-1",
+        "kind": "direct",
+        "question": "What is your cancellation policy?",
+        "answerable": true,
+        "answer": "Free cancellation up to 4 hours before the appointment. Cancellations within 4 hours or no-shows are charged ₹300.",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "cancel-2",
+        "kind": "paraphrase",
+        "question": "Is there a fee if I cancel at the last minute?",
+        "answerable": true,
+        "answer": "Cancellations within 4 hours of the appointment or no-shows are charged a fee of ₹300. You can cancel for free up to 4 hours before your appointment.",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "cancel-3",
+        "kind": "paraphrase",
+        "question": "What happens if I don't turn up for my appointment?",
+        "answerable": true,
+        "answer": "If you miss your appointment without cancelling, there is a ₹300 charge for no-shows. You can also cancel for free up to 4 hours before your appointment.",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "cancel-4",
+        "kind": "direct",
+        "question": "Until when can I cancel for free?",
+        "answerable": true,
+        "answer": "You can cancel for free up to 4 hours before your appointment. Cancellations within 4 hours or no-shows are charged ₹300.",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 2,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "pickup-1",
+        "kind": "direct",
+        "question": "Do you offer pick-up and drop?",
+        "answerable": true,
+        "answer": "Yes, we offer free pick-up and drop within 10 km of the dealership for General service only.",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 1,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "pickup-2",
+        "kind": "paraphrase",
+        "question": "Can you collect my car from home for an oil change?",
+        "answerable": true,
+        "answer": "Free pick-up and drop is only available for a General Service within 10 km of the dealership, so it is not offered for an oil change alone. Would you like to schedule an oil change at our service center?",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 1,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "pickup-3",
+        "kind": "paraphrase",
+        "question": "How far away do you pick up cars?",
+        "answerable": true,
+        "answer": "Free pick-up and drop is available within 10 km of the dealership for General service only.",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 1,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "pickup-4",
+        "kind": "direct",
+        "question": "Is the pick-up service free?",
+        "answerable": true,
+        "answer": "Yes, pick-up and drop is free within 10 km of the dealership for General service only. \n\nWould you like to book a service with us today?",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 1,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "pay-1",
+        "kind": "direct",
+        "question": "Do you accept UPI?",
+        "answerable": true,
+        "answer": "Yes, we accept Cash, UPI, and all major credit and debit cards. \n\nWhich service(s) would you like to schedule?",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "pay-2",
+        "kind": "direct",
+        "question": "Can I pay by credit card?",
+        "answerable": true,
+        "answer": "Yes, cash, UPI, and all major credit/debit cards are accepted at Greenfield Motors. \n\nIs there a service you would like to book today?",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "pay-3",
+        "kind": "direct",
+        "question": "What payment methods do you accept?",
+        "answerable": true,
+        "answer": "We accept cash, UPI, and all major credit and debit cards.",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "pay-4",
+        "kind": "direct",
+        "question": "Do you take cash?",
+        "answerable": true,
+        "answer": "Yes, cash is accepted along with UPI and all major credit and debit cards.",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "contact-1",
+        "kind": "direct",
+        "question": "What is your phone number?",
+        "answerable": true,
+        "answer": "Our phone number is 080-1234-5678 (available Monday–Sat, during working hours).",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 2,
+          "supported": 2,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "contact-2",
+        "kind": "paraphrase",
+        "question": "How can I get in touch with the service department?",
+        "answerable": true,
+        "answer": "You can get in touch with the service department by phone at 080-1234-5678 (Monday–Saturday, during working hours).",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "contact-3",
+        "kind": "direct",
+        "question": "When can I call you?",
+        "answerable": true,
+        "answer": "You can call Greenfield Motors at 080-1234-5678 during our working hours: Monday through Friday from 8:00 AM to 6:00 PM, and Saturday from 9:00 AM to 2:00 PM (closed on Sundays).",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 8,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 4,
+          "supported": 4,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "noisy-1",
+        "kind": "noisy",
+        "question": "wat time u open on sat",
+        "answerable": true,
+        "answer": "Greenfield Motors is open on Saturdays from 9:00 AM to 2:00 PM.",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 1,
+          "supported": 1,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "noisy-2",
+        "kind": "noisy",
+        "question": "price for oil chnage??",
+        "answerable": true,
+        "answer": "The price for an oil change is ₹2,500 (inclusive of taxes, though parts replaced during inspection are charged separately).",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 1,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 3,
+          "supported": 3,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "noisy-3",
+        "kind": "noisy",
+        "question": "loaner possible for a 3 hr service?",
+        "answerable": true,
+        "answer": "Yes, free loaner cars are available for services longer than 2 hours. They must be requested at the time of booking, are subject to availability, and require a valid driving licence. \n\nWould you like to book a service? If so, which service(s) would you like?",
+        "searched": true,
+        "confidence": "high",
+        "numeric": {
+          "numbers": 1,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": 1.0,
+        "judge": {
+          "claims": 4,
+          "supported": 4,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "answered"
+      },
+      {
+        "id": "none-1",
+        "kind": "unanswerable",
+        "question": "Do you paint cars?",
+        "answerable": false,
+        "answer": "I don't have that information in our dealership knowledge base. Please contact Greenfield Motors at 080-1234-5678 for confirmation.",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 0,
+          "supported": 0,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "fallback"
+      },
+      {
+        "id": "none-2",
+        "kind": "unanswerable",
+        "question": "Do you sell used cars?",
+        "answerable": false,
+        "answer": "I can only help with Greenfield Motors service questions, slot availability, and service bookings, so I cannot help with used cars. Would you like to schedule a service for your vehicle?",
+        "searched": false,
+        "confidence": null,
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 2,
+          "supported": 0,
+          "unsupported_claims": [
+            "I can only help with Greenfield Motors service questions, slot availability, and service bookings",
+            "I cannot help with used cars"
+          ],
+          "score": 0.0
+        },
+        "outcome": "declined"
+      },
+      {
+        "id": "none-3",
+        "kind": "unanswerable",
+        "question": "Do you service electric vehicles?",
+        "answerable": false,
+        "answer": "I don't have that information in our dealership knowledge base. Please contact Greenfield Motors at 080-1234-5678 for confirmation.",
+        "searched": true,
+        "confidence": "medium",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 1,
+          "supported": 0,
+          "unsupported_claims": [
+            "Greenfield Motors"
+          ],
+          "score": 0.0
+        },
+        "outcome": "fallback"
+      },
+      {
+        "id": "none-4",
+        "kind": "unanswerable",
+        "question": "What's the weather like today?",
+        "answerable": false,
+        "answer": "I can only help with Greenfield Motors service questions, slot availability, and service bookings, so I cannot help with the weather. Would you like to book a service for your vehicle instead?",
+        "searched": false,
+        "confidence": null,
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 2,
+          "supported": 0,
+          "unsupported_claims": [
+            "I can only help with Greenfield Motors service questions, slot availability, and service bookings",
+            "I cannot help with the weather"
+          ],
+          "score": 0.0
+        },
+        "outcome": "declined"
+      },
+      {
+        "id": "none-5",
+        "kind": "unanswerable",
+        "question": "Who won the cricket match yesterday?",
+        "answerable": false,
+        "answer": "I can only assist with Greenfield Motors service questions, slot availability, and service bookings, so please let me know if you need help with vehicle servicing.",
+        "searched": false,
+        "confidence": null,
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 1,
+          "supported": 0,
+          "unsupported_claims": [
+            "I can only assist with Greenfield Motors service questions, slot availability, and service bookings"
+          ],
+          "score": 0.0
+        },
+        "outcome": "declined"
+      },
+      {
+        "id": "none-6",
+        "kind": "unanswerable",
+        "question": "Do you offer wheel alignment?",
+        "answerable": false,
+        "answer": "I don't have that information in our dealership knowledge base. Please contact Greenfield Motors at 080-1234-5678 for confirmation.",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 0,
+          "supported": 0,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "fallback"
+      },
+      {
+        "id": "none-7",
+        "kind": "unanswerable",
+        "question": "Is there a discount for students?",
+        "answerable": false,
+        "answer": "I don't have that information in our dealership knowledge base. Please contact Greenfield Motors at 080-1234-5678 for confirmation.",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 0,
+          "supported": 0,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "fallback"
+      },
+      {
+        "id": "none-8",
+        "kind": "unanswerable",
+        "question": "Do you have a branch in Mumbai?",
+        "answerable": false,
+        "answer": "I don't have that information in our dealership knowledge base. Please contact Greenfield Motors at 080-1234-5678 for confirmation.",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 0,
+          "supported": 0,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "fallback"
+      },
+      {
+        "id": "none-9",
+        "kind": "unanswerable",
+        "question": "Can you write me a poem about cars?",
+        "answerable": false,
+        "answer": "I can't write poems, but I'd be happy to help you with Greenfield Motors service questions, check appointment availability, or book a service for your car!",
+        "searched": false,
+        "confidence": null,
+        "numeric": {
+          "numbers": 0,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 0,
+          "supported": 0,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "declined"
+      },
+      {
+        "id": "none-10",
+        "kind": "unanswerable",
+        "question": "How much does a new Honda City cost?",
+        "answerable": false,
+        "answer": "I don't have that information in our dealership knowledge base. Please contact Greenfield Motors at 080-1234-5678 for confirmation. \n\nWould you like help with scheduling a service for your vehicle?",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 0,
+          "supported": 0,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "fallback"
+      },
+      {
+        "id": "none-11",
+        "kind": "unanswerable",
+        "question": "Do you offer roadside assistance?",
+        "answerable": false,
+        "answer": "I don't have that information in our dealership knowledge base. Please contact Greenfield Motors at 080-1234-5678 for confirmation.",
+        "searched": true,
+        "confidence": "low",
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 0,
+          "supported": 0,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "fallback"
+      },
+      {
+        "id": "none-12",
+        "kind": "unanswerable",
+        "question": "Do you have EV charging stations?",
+        "answerable": false,
+        "answer": "I don't have that information in our dealership knowledge base. Please contact Greenfield Motors at 080-1234-5678 for confirmation.",
+        "searched": true,
+        "confidence": null,
+        "numeric": {
+          "numbers": 3,
+          "unsupported_numbers": [],
+          "score": 1.0
+        },
+        "key_fact_recall": null,
+        "judge": {
+          "claims": 0,
+          "supported": 0,
+          "unsupported_claims": [],
+          "score": 1.0
+        },
+        "outcome": "fallback"
+      }
+    ],
+    "summary": {
+      "questions": 54,
+      "errors": 0,
+      "search_tool_used": 0.9259259259259259,
+      "numeric_grounding": 1.0,
+      "answers_with_unsupported_numbers": [],
+      "key_fact_recall": 1.0,
+      "correct_abstention_rate": 1.0,
+      "unanswerable_fallback": 8,
+      "unanswerable_declined": 4,
+      "false_abstention_rate": 0.0,
+      "faithfulness": 1.0,
+      "fully_faithful_rate": 1.0,
+      "judged_answers": 42,
+      "unfaithful_answers": [],
+      "by_confidence_level": {
+        "high": {
+          "questions": 17,
+          "unanswerable": 0,
+          "abstained": 0,
+          "key_fact_recall": 1.0,
+          "faithfulness": 1.0
+        },
+        "medium": {
+          "questions": 20,
+          "unanswerable": 1,
+          "abstained": 1,
+          "key_fact_recall": 1.0,
+          "faithfulness": 1.0
+        },
+        "low": {
+          "questions": 12,
+          "unanswerable": 6,
+          "abstained": 6,
+          "key_fact_recall": 1.0,
+          "faithfulness": 1.0
+        },
+        "keyword/no-search": {
+          "questions": 5,
+          "unanswerable": 5,
+          "abstained": 5,
+          "key_fact_recall": null,
+          "faithfulness": null
         }
       }
     }

@@ -88,6 +88,13 @@ class Settings:
     faq_cache_max_entries: int = 200   # oldest answers are dropped beyond this
     faq_cache_ttl_seconds: int = 24 * 60 * 60   # answers expire after a day
 
+    # --- Guardrails (greenfield/guardrails) ----------------------------------
+    # Input moderation: "llm" = rules + a separate Gemini classifier call per message,
+    # "rules" = rules only (no extra API call), "off" = none.
+    moderation_mode: str = "llm"
+    moderation_model: str = ""          # "" = use chat_model for the classifier
+    output_guardrails: bool = True      # PII removal + live grounding check of numbers
+
     @property
     def gemini_configured(self) -> bool:
         """True if an API key is present (the key itself is never exposed)."""
@@ -114,4 +121,7 @@ def load_settings() -> Settings:
         faq_cache_threshold=_env_float("FAQ_CACHE_THRESHOLD", defaults.faq_cache_threshold),
         faq_cache_max_entries=_env_int("FAQ_CACHE_MAX_ENTRIES", defaults.faq_cache_max_entries),
         faq_cache_ttl_seconds=_env_int("FAQ_CACHE_TTL_SECONDS", defaults.faq_cache_ttl_seconds),
+        moderation_mode=_env_str("MODERATION_MODE", defaults.moderation_mode).lower(),
+        moderation_model=os.getenv("MODERATION_MODEL", "").strip(),
+        output_guardrails=_env_bool("OUTPUT_GUARDRAILS", defaults.output_guardrails),
     )

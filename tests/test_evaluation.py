@@ -207,4 +207,10 @@ def test_answer_evaluation_with_a_scripted_agent():
     assert summary["errors"] == 0 and summary["search_tool_used"] == 1.0
     assert summary["answers_with_unsupported_numbers"] == ["b"]       # ₹999 is not in the KB
     assert summary["key_fact_recall"] == 0.5
-    assert summary["correct_fallback_rate"] == 1.0 and summary["false_fallback_rate"] == 0.0
+    assert summary["correct_abstention_rate"] == 1.0 and summary["false_abstention_rate"] == 0.0
+
+
+def test_polite_scope_declines_count_as_abstentions():
+    assert faithfulness.answer_outcome(fallback_message()) == "fallback"
+    assert faithfulness.answer_outcome("I can only help with Greenfield Motors service questions.") == "declined"
+    assert faithfulness.answer_outcome("We open at 9 AM on Saturday.") == "answered"

@@ -346,6 +346,7 @@ html[data-theme="dark"] .icon-moon { display: none; }
   padding: 1px 8px; border-radius: 999px;
 }
 .badge svg { width: 12px; height: 12px; }
+.badge-guard { color: var(--muted); background: var(--surface); border-color: var(--border); }
 
 /* ---------- quick replies ---------- */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }

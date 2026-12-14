@@ -117,35 +117,39 @@ def answers_section(a: dict, judged: bool) -> list[str]:
         table(["metric", "value"], [
             ["questions answered (errors)", f"{s['questions'] - s['errors']} ({s['errors']})"],
             ["search tool used before answering", pct(s["search_tool_used"])],
-            ["faithfulness (LLM judge: supported claims / claims)", pct(s["faithfulness"]) if judged else "not run"],
+            ["faithfulness of factual answers (LLM judge: supported claims / claims)",
+             pct(s["faithfulness"]) if judged else "not run"],
             ["fully faithful answers (every claim supported)", pct(s["fully_faithful_rate"]) if judged else "not run"],
             ["numeric grounding (numbers found in retrieved text)", pct(s["numeric_grounding"])],
             ["key-fact recall (answerable questions)", pct(s["key_fact_recall"])],
-            ["correct fallback (unanswerable questions)", pct(s["correct_fallback_rate"])],
-            ["false fallback (answerable questions)", pct(s["false_fallback_rate"])],
+            ["correct abstention (unanswerable: fallback sentence or polite scope decline)",
+             f"{pct(s['correct_abstention_rate'])} ({s['unanswerable_fallback']} fallback, "
+             f"{s['unanswerable_declined']} declined)"],
+            ["false abstention (answerable questions)", pct(s["false_abstention_rate"])],
         ]),
         "",
     ]
     if s["by_confidence_level"]:
         out += ["Outcome by confidence level:",
-                table(["level", "questions", "unanswerable", "fallback given", "key-fact recall", "faithfulness"],
-                      [[lvl, v["questions"], v["unanswerable"], v["fallback_given"], pct(v["key_fact_recall"]),
+                table(["level", "questions", "unanswerable", "abstained", "key-fact recall", "faithfulness"],
+                      [[lvl, v["questions"], v["unanswerable"], v["abstained"], pct(v["key_fact_recall"]),
                         pct(v["faithfulness"]) if judged else "-"] for lvl, v in s["by_confidence_level"].items()]),
                 ""]
     problems = [r for r in a["rows"] if "error" not in r and (
-        r["numeric"]["unsupported_numbers"] or ("judge" in r and r["judge"]["score"] < 1.0)
-        or (r["answerable"] == r["fallback"]))]
+        r["numeric"]["unsupported_numbers"]
+        or (r["outcome"] == "answered" and "judge" in r and r["judge"]["score"] < 1.0)
+        or (r["answerable"] != (r["outcome"] == "answered")))]
     if problems:
         out += ["Answers to review:", ""]
         for r in problems:
             reasons = []
             if r["numeric"]["unsupported_numbers"]:
                 reasons.append(f"numbers not in context: {r['numeric']['unsupported_numbers']}")
-            if "judge" in r and r["judge"]["unsupported_claims"]:
+            if r["outcome"] == "answered" and "judge" in r and r["judge"]["unsupported_claims"]:
                 reasons.append(f"unsupported claims: {r['judge']['unsupported_claims']}")
-            if r["answerable"] and r["fallback"]:
-                reasons.append("fallback although the KB answers it")
-            if not r["answerable"] and not r["fallback"]:
+            if r["answerable"] and r["outcome"] != "answered":
+                reasons.append(f"{r['outcome']} although the KB answers it")
+            if not r["answerable"] and r["outcome"] == "answered":
                 reasons.append("answered although the KB does not cover it")
             answer = r["answer"].replace("\n", " ")
             out.append(f"- `{r['id']}` \"{r['question']}\" → \"{answer[:220]}\" ({'; '.join(reasons)})")

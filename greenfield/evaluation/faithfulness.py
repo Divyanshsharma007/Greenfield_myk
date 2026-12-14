@@ -15,18 +15,24 @@ Then each answer is checked against the passages the agent actually retrieved
   * key-fact recall (answer correctness): share of the labelled key facts the
     answer contains, e.g. "9:00" and "2:00" for Saturday hours.
   * abstention: for questions the KB does not answer, the reply must be the
-    fallback sentence; for answerable ones it should not be.
+    fallback sentence or (for off-topic questions) a polite scope decline;
+    for answerable ones it must be neither.
 """
 
 from __future__ import annotations
 
 import json
-import re
 
 from langchain_core.messages import ToolMessage
 from pydantic import BaseModel, Field
 
+from greenfield.guardrails.grounding import is_fallback, normalise, numbers_in
 from greenfield.knowledge import fallback_message
+
+# normalise / numbers_in / is_fallback are shared with the live grounding
+# guardrail (greenfield/guardrails/grounding.py): evaluation and production use
+# exactly the same check.
+__all__ = ["is_fallback", "normalise", "numbers_in"]  # re-exported for the report and tests
 
 SEARCH_TOOL = "search_knowledge_base"
 
@@ -55,17 +61,6 @@ def retrieved_context(history: list) -> dict:
 # Rule-based checks
 # ---------------------------------------------------------------------------
 
-def normalise(text: str) -> str:
-    """Lowercase, unify dashes/quotes, drop thousands separators ("2,500" -> "2500")."""
-    text = text.lower().replace("–", "-").replace("—", "-").replace("’", "'")
-    return re.sub(r"(?<=\d),(?=\d{3}\b)", "", text)
-
-
-def numbers_in(text: str) -> set[str]:
-    """Every number in the text, without leading zeros ("9:00 AM" -> {"9", "0"})."""
-    return {n.lstrip("0") or "0" for n in re.findall(r"\d+", normalise(text))}
-
-
 def numeric_grounding(answer: str, context: str) -> dict:
     """Numbers in the answer that do not appear in the context (or the fallback sentence)."""
     allowed = numbers_in(context) | numbers_in(fallback_message())
@@ -78,6 +73,28 @@ def numeric_grounding(answer: str, context: str) -> dict:
     }
 
 
+# Phrases of a polite out-of-scope refusal ("I can only help with Greenfield Motors
+# service questions..."). For off-topic questions (weather, poems) that is the
+# behaviour the system prompt asks for, so it counts as a correct abstention.
+DECLINE_PHRASES = ("i can only help", "i can only assist", "i can't help with", "i cannot help with",
+                   "i can't write", "i cannot write", "i'm not able to help", "i am not able to help",
+                   "outside what i can help", "i can only answer")
+
+
+def is_scope_decline(answer: str) -> bool:
+    text = normalise(answer)
+    return any(phrase in text for phrase in DECLINE_PHRASES)
+
+
+def answer_outcome(answer: str) -> str:
+    """'fallback' (not in the KB), 'declined' (out of scope) or 'answered' (states facts)."""
+    if is_fallback(answer):
+        return "fallback"
+    if is_scope_decline(answer):
+        return "declined"
+    return "answered"
+
+
 def key_fact_recall(answer: str, key_facts: list[str]) -> float | None:
     """Share of labelled key facts in the answer ('a|b' = either spelling counts)."""
     if not key_facts:
@@ -85,11 +102,6 @@ def key_fact_recall(answer: str, key_facts: list[str]) -> float | None:
     text = normalise(answer)
     found = sum(any(normalise(option) in text for option in fact.split("|")) for fact in key_facts)
     return found / len(key_facts)
-
-
-def is_fallback(answer: str) -> bool:
-    """True if the reply is (or contains) the "not in our knowledge base" sentence."""
-    return normalise("I don't have that information") in normalise(answer)
 
 
 # ---------------------------------------------------------------------------
@@ -111,7 +123,8 @@ JUDGE_PROMPT = """You check whether a customer-service ANSWER is faithful to the
 
 List every factual claim the answer makes about the dealership (prices, durations, hours,
 policies, services, availability of things, contact details). Ignore greetings, offers to
-help, questions back to the customer, and the instruction to call the dealership.
+help, questions back to the customer, statements about what the assistant itself can or
+cannot help with, and the approved fallback sentence.
 Mark a claim supported=true only if the CONTEXT states it or it follows directly from it
 (for example a simple comparison such as "45 minutes is shorter than 2 hours").
 Everything else, including plausible general knowledge, is supported=false.

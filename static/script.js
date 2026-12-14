@@ -55,6 +55,7 @@ const ICONS = {
   bolt: '<svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6l1-7Z"/></svg>',
   chat: '<svg viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H10l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/></svg>',
   calendar: '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z"/></svg>',
   trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
 };
 
@@ -245,7 +246,17 @@ function addRow(kind, restored) {
   return stack;
 }
 
-function addMeta(stack, time, badge = null) {
+// What the server's guardrails did (data.guardrail), as a short label for the customer.
+function guardrailLabel(guardrail) {
+  if (!guardrail) return null;
+  if (guardrail.startsWith("input:")) return "Safety filter";
+  if (guardrail.includes("output:pii")) return "Private details removed";
+  if (guardrail.includes("output:grounding")) return "Answer not verified";
+  return "Safety check";
+}
+
+// badge: "Instant answer" (FAQ cache); shield: a guardrail label.
+function addMeta(stack, time, badge = null, shield = null) {
   const meta = el("div", "meta", formatClock(time));
   if (badge) {
     const b = el("span", "badge");
@@ -253,14 +264,20 @@ function addMeta(stack, time, badge = null) {
     b.appendChild(document.createTextNode(badge));
     meta.appendChild(b);
   }
+  if (shield) {
+    const g = el("span", "badge badge-guard");
+    g.innerHTML = ICONS.shield;           // static icon
+    g.appendChild(document.createTextNode(shield));
+    meta.appendChild(g);
+  }
   stack.appendChild(meta);
 }
 
 // kind: "user" | "bot" | "error"
-function addMessage(text, kind, { badge = null, time = new Date().toISOString(), restored = false } = {}) {
+function addMessage(text, kind, { badge = null, shield = null, time = new Date().toISOString(), restored = false } = {}) {
   const stack = addRow(kind, restored);
   stack.appendChild(el("div", "bubble", text));
-  addMeta(stack, time, badge);
+  addMeta(stack, time, badge, shield);
   scrollToBottom();
   return stack;
 }
@@ -425,7 +442,8 @@ function openConversation(id) {
   current.events.forEach((event, index) => {
     const options = { time: event.time, restored: true };
     if (event.type === "user") addMessage(event.text, "user", options);
-    if (event.type === "bot") addMessage(event.text, "bot", { ...options, badge: event.cached ? "Instant answer" : null });
+    if (event.type === "bot") addMessage(event.text, "bot", { ...options, badge: event.cached ? "Instant answer" : null,
+                                                              shield: guardrailLabel(event.guardrail) });
     // Only a summary that is still the last thing in the chat can be confirmed.
     if (event.type === "summary") showSummary(event.summary, { ...options, interactive: index === lastIndex });
     if (event.type === "booking") showBookingConfirmed(event.booking, options);
@@ -497,8 +515,8 @@ async function submitText(text, { echo = true } = {}) {
   try {
     const data = await sendMessage(text);
     // data.cached = the server answered from its semantic FAQ cache (no AI call).
-    addMessage(data.reply, "bot", { badge: data.cached ? "Instant answer" : null });
-    record({ type: "bot", text: data.reply, cached: Boolean(data.cached) });
+    addMessage(data.reply, "bot", { badge: data.cached ? "Instant answer" : null, shield: guardrailLabel(data.guardrail) });
+    record({ type: "bot", text: data.reply, cached: Boolean(data.cached), guardrail: data.guardrail || null });
     if (data.summary) {
       showSummary(data.summary);
       record({ type: "summary", summary: data.summary });

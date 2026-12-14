@@ -23,3 +23,4 @@ class ChatResponse(BaseModel):
     summary: str | None = None              # summary card text, when one should be shown
     booking: dict[str, Any] | None = None   # the saved booking, when one was just created
     cached: bool = False                    # True if answered from the semantic FAQ cache
+    guardrail: str | None = None            # which guardrail acted, e.g. "input:prompt_injection"

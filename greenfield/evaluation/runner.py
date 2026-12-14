@@ -204,7 +204,7 @@ def evaluate_answers(service: ChatService, questions: list[dict], judge=None) ->
             "answer": answer,
             "searched": context["searched"],
             "confidence": context["confidence_levels"][-1] if context["confidence_levels"] else None,
-            "fallback": faithfulness.is_fallback(answer),
+            "outcome": faithfulness.answer_outcome(answer),
             "numeric": faithfulness.numeric_grounding(answer, context_text),
             "key_fact_recall": faithfulness.key_fact_recall(answer, q["key_facts"]),
         }
@@ -220,12 +220,26 @@ def evaluate_answers(service: ChatService, questions: list[dict], judge=None) ->
     return {"rows": rows, "summary": summarize_answers(rows)}
 
 
+def rescore_rows(rows: list[dict]) -> list[dict]:
+    """Recompute the rule-based outcome of saved answers (after a scoring change),
+    without asking Gemini again. Judge verdicts are kept as they were."""
+    for r in rows:
+        if "error" not in r:
+            r["outcome"] = faithfulness.answer_outcome(r["answer"])
+            r.pop("fallback", None)
+    return rows
+
+
 def summarize_answers(rows: list[dict]) -> dict:
-    """Aggregate the per-question answer checks."""
+    """Aggregate the per-question answer checks.
+
+    Only 'answered' replies (that state facts) are checked for faithfulness;
+    a fallback or a scope decline states no dealership facts.
+    """
     done = [r for r in rows if "error" not in r]
     answerable = [r for r in done if r["answerable"]]
     unanswerable = [r for r in done if not r["answerable"]]
-    answered = [r for r in done if not r["fallback"]]           # the bot stated facts
+    answered = [r for r in done if r["outcome"] == "answered"]
     judged = [r for r in answered if "judge" in r]
     summary = {
         "questions": len(rows),
@@ -234,8 +248,10 @@ def summarize_answers(rows: list[dict]) -> dict:
         "numeric_grounding": metrics.mean(r["numeric"]["score"] for r in answered),
         "answers_with_unsupported_numbers": [r["id"] for r in answered if r["numeric"]["unsupported_numbers"]],
         "key_fact_recall": metrics.mean(r["key_fact_recall"] for r in answerable),
-        "correct_fallback_rate": metrics.mean(float(r["fallback"]) for r in unanswerable),
-        "false_fallback_rate": metrics.mean(float(r["fallback"]) for r in answerable),
+        "correct_abstention_rate": metrics.mean(float(r["outcome"] != "answered") for r in unanswerable),
+        "unanswerable_fallback": sum(r["outcome"] == "fallback" for r in unanswerable),
+        "unanswerable_declined": sum(r["outcome"] == "declined" for r in unanswerable),
+        "false_abstention_rate": metrics.mean(float(r["outcome"] != "answered") for r in answerable),
         "faithfulness": metrics.mean(r["judge"]["score"] for r in judged),
         "fully_faithful_rate": metrics.mean(float(r["judge"]["score"] == 1.0) for r in judged),
         "judged_answers": len(judged),
@@ -250,9 +266,10 @@ def summarize_answers(rows: list[dict]) -> dict:
         by_level[level or "keyword/no-search"] = {
             "questions": len(group),
             "unanswerable": sum(not r["answerable"] for r in group),
-            "fallback_given": sum(r["fallback"] for r in group),
+            "abstained": sum(r["outcome"] != "answered" for r in group),
             "key_fact_recall": metrics.mean(r["key_fact_recall"] for r in group if r["answerable"]),
-            "faithfulness": metrics.mean(r["judge"]["score"] for r in group if "judge" in r and not r["fallback"]),
+            "faithfulness": metrics.mean(r["judge"]["score"] for r in group
+                                         if "judge" in r and r["outcome"] == "answered"),
         }
     summary["by_confidence_level"] = by_level
     return summary

@@ -30,6 +30,18 @@ log = logging.getLogger("greenfield")
 # `temperature`; LangChain warns about that on every call. Harmless, so hide it.
 warnings.filterwarnings("ignore", message=r".*uses fixed sampling defaults.*")
 
+# Gemini's own content filters, set explicitly (instead of relying on defaults):
+# block harassment, hate, sexual and dangerous content from medium probability up.
+# A blocked reply comes back empty; graph.py then sends a safe fallback reply.
+def safety_settings() -> dict:
+    from langchain_google_genai import HarmBlockThreshold, HarmCategory
+    level = HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE
+    return {HarmCategory.HARM_CATEGORY_HARASSMENT: level,
+            HarmCategory.HARM_CATEGORY_HATE_SPEECH: level,
+            HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT: level,
+            HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT: level}
+
+
 SERVER_ERROR_RETRY_SECONDS = 2   # one retry when Gemini is overloaded (5xx), never for 429
 
 # Errors that mean "the model can't be used right now" (not bugs in our code).
@@ -58,6 +70,7 @@ def gemini_model_factory(settings: Settings, tools: Sequence[BaseTool],
             # on 429 (quota). LLMClient adds LangChain's .with_retry for 5xx only.
             max_retries=1,
             rate_limiter=rate_limiter,
+            safety_settings=safety_settings(),
         )
         # bind_tools converts the LangChain tools to Gemini function declarations
         # and attaches them to every request, so Gemini can answer with tool calls.
